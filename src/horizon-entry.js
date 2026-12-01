@@ -1,0 +1,231 @@
+import { openWorkspace, readAccount, saveAccount, supabase } from './supabase.js';
+
+const root = document.querySelector('#horizon-entry');
+const pageScripts = JSON.parse(document.querySelector('#horizon-page-scripts').textContent);
+const emailPage = new URL('index.html', location.href).href;
+let account;
+let workspace;
+
+function showStatus(message, action) {
+  let banner = document.querySelector('#horizon-sync');
+  if (!banner) {
+    banner = document.createElement('aside');
+    banner.id = 'horizon-sync';
+    banner.className = 'horizon-sync';
+    banner.setAttribute('role', 'status');
+    document.body.append(banner);
+  }
+  banner.hidden = !message;
+  banner.replaceChildren(document.createTextNode(message));
+  if (action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Réessayer / récupérer';
+    button.onclick = action;
+    banner.append(' ', button);
+  }
+}
+
+function showAuth() {
+  root.hidden = false;
+  root.querySelector('.auth-box').innerHTML = `
+    <h2>Bienvenue sur Horizon.</h2>
+    <p class="muted">Connectez-vous pour retrouver votre profil et vos projets.</p>
+    <form id="horizon-auth-form">
+      <label for="profile-email">Adresse e-mail</label>
+      <input id="profile-email" name="email" type="email" required autocomplete="email">
+      <label for="profile-password">Mot de passe</label>
+      <input id="profile-password" name="password" type="password" required autocomplete="current-password">
+      <div id="account-details" hidden>
+        <label for="profile-first">Prénom</label>
+        <input id="profile-first" name="first" autocomplete="given-name" maxlength="50">
+        <label for="profile-last">Nom</label>
+        <input id="profile-last" name="last" autocomplete="family-name" maxlength="50">
+        <label for="profile-company">Entreprise</label>
+        <input id="profile-company" name="company" autocomplete="organization" maxlength="100">
+      </div>
+      <p id="horizon-auth-status" role="status" aria-live="polite"></p>
+      <button class="primary" type="submit">Me connecter</button>
+    </form>
+    <button id="horizon-auth-switch" type="button">Créer un compte</button>
+    <button id="horizon-auth-reset" type="button">Mot de passe oublié</button>`;
+
+  const form = root.querySelector('form');
+  const password = form.elements.password;
+  const details = root.querySelector('#account-details');
+  const status = root.querySelector('#horizon-auth-status');
+  const submit = form.querySelector('button');
+  const toggle = root.querySelector('#horizon-auth-switch');
+  const reset = root.querySelector('#horizon-auth-reset');
+  let signingUp = false;
+  toggle.onclick = () => {
+    signingUp = !signingUp;
+    details.hidden = !signingUp;
+    for (const input of details.querySelectorAll('input')) input.required = signingUp;
+    password.autocomplete = signingUp ? 'new-password' : 'current-password';
+    password.minLength = signingUp ? 8 : 0;
+    submit.textContent = signingUp ? 'Créer mon compte' : 'Me connecter';
+    toggle.textContent = signingUp ? 'J’ai déjà un compte' : 'Créer un compte';
+    status.textContent = '';
+  };
+  reset.onclick = async () => {
+    if (!form.elements.email.reportValidity()) return;
+    reset.disabled = true;
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(form.elements.email.value, {
+        redirectTo: emailPage + '?recovery=1',
+      });
+      status.textContent = error ? 'Impossible d’envoyer le lien pour le moment.' :
+        'Si cette adresse possède un compte, consultez votre messagerie.';
+    } finally {
+      reset.disabled = false;
+    }
+  };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    submit.disabled = true;
+    toggle.disabled = true;
+    status.textContent = '';
+    try {
+      const { email, password, first, last, company } = Object.fromEntries(new FormData(form));
+      const credentials = { email: email.trim(), password };
+      const { data, error } = signingUp
+        ? await supabase.auth.signUp({ ...credentials, options: {
+          emailRedirectTo: emailPage,
+          data: { first: first.trim(), last: last.trim(), company: company.trim() },
+        } })
+        : await supabase.auth.signInWithPassword(credentials);
+      if (error) {
+        status.textContent = signingUp ? 'Impossible de créer le compte. Vérifiez les informations saisies.' :
+          'Connexion impossible. Vérifiez votre adresse, votre mot de passe et la confirmation de votre e-mail.';
+      } else if (data.session) {
+        location.reload();
+      } else {
+        status.textContent = 'Confirmez votre adresse avec le lien reçu par e-mail.';
+        form.elements.password.value = '';
+      }
+    } catch {
+      status.textContent = 'Supabase est temporairement inaccessible. Réessayez.';
+    } finally {
+      submit.disabled = false;
+      toggle.disabled = false;
+    }
+  };
+}
+
+function showRecovery() {
+  root.querySelector('.auth-box').innerHTML = `
+    <h2>Choisir un nouveau mot de passe.</h2>
+    <form>
+      <label for="new-password">Nouveau mot de passe</label>
+      <input id="new-password" type="password" autocomplete="new-password" required minlength="8">
+      <p role="status"></p>
+      <button class="primary" type="submit">Enregistrer</button>
+    </form>`;
+  const form = root.querySelector('form');
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const button = form.querySelector('button');
+    button.disabled = true;
+    try {
+      const { error } = await supabase.auth.updateUser({ password: form.querySelector('input').value });
+      if (!error) location.replace(emailPage);
+      else form.querySelector('[role=status]').textContent = 'Impossible de modifier le mot de passe. Demandez un nouveau lien.';
+    } finally {
+      button.disabled = false;
+    }
+  };
+}
+
+function importBrowserProjects(email) {
+  if (workspace.state || workspace.pending) return;
+  let previous;
+  try {
+    previous = JSON.parse(localStorage.getItem('atelier-fragrances-v3:' + email.toLowerCase()));
+  } catch {
+    return;
+  }
+  if (!previous?.draft || !Array.isArray(previous.projects)) return;
+  if (!previous.projects.length && !previous.draft.idea) return;
+  const notice = document.createElement('div');
+  notice.className = 'horizon-sync';
+  notice.textContent = 'Des projets pour cette adresse sont enregistrés dans ce navigateur. ';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = 'Importer mes projets';
+  button.onclick = () => {
+    workspace.save(previous);
+    location.reload();
+  };
+  const dismiss = document.createElement('button');
+  dismiss.type = 'button';
+  dismiss.textContent = 'Plus tard';
+  dismiss.onclick = () => notice.remove();
+  notice.append(button, ' ', dismiss);
+  document.body.append(notice);
+}
+
+async function start() {
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  if (!session) {
+    showAuth();
+    return;
+  }
+  if (new URL(location.href).searchParams.get('recovery') === '1') {
+    showRecovery();
+    return;
+  }
+
+  const user = session.user;
+  [account, workspace] = await Promise.all([readAccount(user), openWorkspace(user.id, showStatus)]);
+  window.HorizonAccount = {
+    profile: account,
+    workspace,
+    async update(changes) {
+      const { email, ...details } = { ...account, ...changes };
+      try {
+        await saveAccount(user, details);
+        account = { ...details, email: user.email };
+        if (email && email !== user.email) {
+          const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: emailPage });
+          return { ok: !error, profile: account, message: error ? undefined : 'Confirmez le changement d’adresse par e-mail.', error: error ? 'Le profil a été enregistré. Le changement d’adresse a échoué.' : undefined };
+        }
+        return { ok: true, profile: account };
+      } catch {
+        return { ok: false, error: 'Impossible d’enregistrer le profil. Réessayez.' };
+      }
+    },
+    async signOut() {
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) showStatus('Déconnexion impossible. Réessayez.', () => window.HorizonAccount.signOut());
+      else location.reload();
+    },
+  };
+  for (const source of pageScripts) {
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = source;
+      script.onload = resolve;
+      script.onerror = reject;
+      document.body.append(script);
+    });
+  }
+  supabase.auth.onAuthStateChange((event, nextSession) => {
+    if (event === 'SIGNED_OUT' || (event === 'SIGNED_IN' && nextSession?.user.id !== user.id)) {
+      document.body.dataset.horizonLoading = '';
+      location.reload();
+    }
+  });
+  root.remove();
+  delete document.body.dataset.horizonLoading;
+  importBrowserProjects(user.email);
+}
+
+start().catch(() => {
+  root.querySelector('.auth-box').innerHTML = `
+    <h2>Impossible d’ouvrir votre espace.</h2>
+    <p>Vérifiez votre connexion, puis réessayez.</p>
+    <button class="primary" id="horizon-retry" type="button">Réessayer</button>`;
+  root.querySelector('#horizon-retry').onclick = () => location.reload();
+});

@@ -1,0 +1,29 @@
+body[data-horizon-loading] > :not(#horizon-entry) {
+  display: none !important;
+}
+
+#horizon-entry [hidden],
+.horizon-sync[hidden] {
+  display: none !important;
+}
+
+#horizon-entry #horizon-auth-form {
+  margin-bottom: 1rem;
+}
+
+#horizon-entry #horizon-auth-status:empty {
+  display: none;
+}
+
+.horizon-sync {
+  position: fixed;
+  inset: auto 1rem 1rem auto;
+  z-index: 20;
+  max-width: min(36rem, calc(100vw - 2rem));
+  padding: .8rem 1rem;
+  background: #fff;
+  color: #242025;
+  border: 1px solid #d5ccd3;
+  border-radius: .6rem;
+  box-shadow: 0 .4rem 1.5rem #0002;
+}
