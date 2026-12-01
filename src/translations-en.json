@@ -852,5 +852,16 @@
   "Anciennes demandes importées.": "Older requests imported.",
   "Impossible d’importer les demandes sur cet appareil.": "Could not import requests on this device.",
   "Impossible d’enregistrer la demande sur cet appareil.": "Could not save your request on this device.",
-  "Demande enregistrée.": "Request saved."
+  "Demande enregistrée.": "Request saved.",
+  "Aucun message pour le moment.": "No messages yet.",
+  "Écrivez votre demande et retrouvez vos messages précédents.": "Write your request and find your previous messages.",
+  "Messages enregistrés sur cet appareil.": "Messages are saved on this device.",
+  "Récupérer mes anciennes demandes": "Recover my previous requests",
+  "Écrire à propos de ce projet": "Write about this project",
+  "Je souhaite être recontacté": "I would like to be contacted",
+  "Comment vous recontacter ?": "How should we contact you?",
+  "Numéro de téléphone": "Phone number",
+  "Adresse e-mail": "Email address",
+  "Enregistrer la demande de contact": "Save contact request",
+  "Indiquez un numéro de téléphone valide.": "Enter a valid phone number."
 }

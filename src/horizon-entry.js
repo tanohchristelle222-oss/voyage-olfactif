@@ -3,7 +3,7 @@ import { openWorkspace, readAccount, saveAccount, supabase } from './supabase.js
 const root = document.querySelector('#horizon-entry');
 const pageScripts = JSON.parse(document.querySelector('#horizon-page-scripts').textContent);
 const isAtelier = pageScripts.some(source => source.split('?')[0] === 'atelier.js');
-const usesWorkspace = isAtelier || pageScripts.includes('support-messages.js');
+const usesWorkspace = isAtelier || pageScripts.some(source => source.split('?')[0] === 'support-messages.js');
 const emailPage = new URL('index.html', location.href).href;
 let account;
 let workspace;

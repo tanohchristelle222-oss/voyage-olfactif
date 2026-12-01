@@ -11,7 +11,7 @@ const element = id => {
 };
 let lastSave;
 const context = {
-  console, Blob, URL, setTimeout() {},
+  console, Blob, URL, URLSearchParams, setTimeout() {},
   location: { hash: '#projets', pathname: '/index.html' },
   addEventListener() {},
   activeProfile: {first: 'Camille', email: 'camille@example.test'},
@@ -37,6 +37,10 @@ run('render()');
 load.onclick();
 assert.match(element('#app').innerHTML, /Vérifiez votre résumé/);
 assert.match(element('#app').innerHTML, /Continuer avec Échanti/);
+assert.match(element('#app').innerHTML, /accompagnement\.html\?project=PRJ-1/);
+context.location.search = '?project=PRJ-1';
+run('showRoute()');
+assert.match(element('#app').innerHTML, /Vérifiez votre résumé/);
 assert.doesNotMatch(element('#app').innerHTML, /mode d’accompagnement|data-mode|parcours guidé/i);
 
 const edit = {dataset: {edit: 'market'}};

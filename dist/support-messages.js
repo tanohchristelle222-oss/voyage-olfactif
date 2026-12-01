@@ -5,7 +5,7 @@ const escapeText = value => String(value ?? '').replace(/[&<>"']/g, character =>
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[character]);
 
-const { userId, workspace } = window.HorizonAccount;
+const { userId, workspace, profile = {} } = window.HorizonAccount;
 const storageKey = 'horizon-support-v1:' + userId;
 const legacyKey = 'fragrance-demo-v2';
 const projects = (workspace.state?.projects ?? []).filter(project => project && typeof project.id === 'string' && project.id);
@@ -59,7 +59,7 @@ function renderBrief() {
     <p class="eyebrow">Rappel du projet</p>
     <h2>${escapeText(projectName(project))}</h2>
     ${details.length ? `<dl>${details.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeText(value)}</dd></div>`).join('')}</dl>` : ''}
-    <a href="index.html#projets">Ouvrir Mes projets</a>`;
+    <a href="index.html?project=${encodeURIComponent(project.id)}#projets">Reprendre le projet</a>`;
 }
 
 function renderHistory() {
@@ -73,9 +73,9 @@ function renderHistory() {
       <article class="message-entry">
         <div class="message-meta"><strong>${escapeText(subject)}</strong><span>Enregistrée</span></div>
         <p>${escapeText(entry.text)}</p>
-        ${time || entry.channel ? `<div class="message-meta">${time ? `<time datetime="${escapeText(entry.createdAt)}">${escapeText(time)}</time>` : ''}${entry.channel ? `<span>${escapeText(entry.channel)}</span>` : ''}</div>` : ''}
+        ${time || entry.channel ? `<div class="message-meta">${time ? `<time datetime="${escapeText(entry.createdAt)}">${escapeText(time)}</time>` : ''}${entry.channel ? `<span>Contact souhaité par ${escapeText(entry.channel)}</span>` : ''}</div>` : ''}
       </article>`;
-  }).join('') : '<p class="message-empty">Aucune demande dans cette conversation.</p>';
+  }).join('') : '<p class="message-empty">Aucun message pour le moment.</p>';
 }
 
 function selectThread(projectId) {
@@ -83,7 +83,8 @@ function selectThread(projectId) {
   document.querySelectorAll('[data-message-project]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.messageProject === selection));
   });
-  $('#message-project').value = selection;
+  const projectField = $('#message-project');
+  if (projectField) projectField.value = selection;
   renderBrief();
   renderHistory();
 }
@@ -96,40 +97,60 @@ function renderSupport() {
     <div class="messages-page">
       <header class="messages-heading">
         <h1>Vos <em>messages</em>.</h1>
-        <p>Retrouvez vos demandes et associez-les à vos projets.</p>
+        <p>${projects.length ? 'Retrouvez vos demandes et associez-les à vos projets.' : 'Écrivez votre demande et retrouvez vos messages précédents.'}</p>
       </header>
-      <div class="messages-layout">
-        <section class="messages-thread" aria-label="Vos conversations">
-          <div class="message-tabs" role="group" aria-label="Filtrer par projet">
+      <section class="messages-thread" aria-label="Vos conversations">
+          ${projects.length ? `<div class="message-tabs" role="group" aria-label="Filtrer par projet">
             <button type="button" class="message-tab" data-message-project="" aria-pressed="true">Tous les échanges</button>
             ${tabs}
-          </div>
+          </div>` : ''}
           <article id="message-brief" class="message-brief" hidden></article>
           <div id="message-history" class="message-history"></div>
           <form id="message-form" class="message-composer">
-            <div class="message-subject">
+            ${projects.length ? `<div class="message-subject">
               <label for="message-project">À propos de</label>
               <select id="message-project"><option value="">Question générale</option>${options}</select>
-            </div>
+            </div>` : ''}
             <label class="sr-only" for="message-text">Votre message</label>
             <textarea id="message-text" required maxlength="1500" rows="3" placeholder="Votre message…"></textarea>
+            <label class="message-contact-toggle" for="message-callback">
+              <input id="message-callback" type="checkbox"> Je souhaite être recontacté
+            </label>
+            <fieldset id="message-contact" class="message-contact" hidden>
+              <legend>Comment vous recontacter ?</legend>
+              <div class="message-contact-options">
+                <label><input id="message-phone-choice" name="contact-method" type="radio" value="Téléphone" checked> Téléphone</label>
+                <label><input id="message-email-choice" name="contact-method" type="radio" value="E-mail"> E-mail</label>
+              </div>
+              <div id="message-phone-field" class="field">
+                <label for="message-phone">Numéro de téléphone</label>
+                <input id="message-phone" type="tel" autocomplete="tel" maxlength="40" value="${escapeText(profile.phone)}" disabled>
+              </div>
+              <div id="message-email-field" class="field" hidden>
+                <label for="message-email">Adresse e-mail</label>
+                <input id="message-email" type="email" autocomplete="email" maxlength="254" value="${escapeText(profile.email)}" disabled>
+              </div>
+            </fieldset>
             <div class="message-form-actions">
               <p id="message-status" role="status" aria-live="polite"></p>
-              <button class="primary" type="submit">Enregistrer ma demande</button>
+              <button id="message-submit" class="primary" type="submit">Enregistrer ma demande</button>
             </div>
           </form>
-        </section>
-        <aside class="message-sidebar" aria-labelledby="message-sidebar-title">
-          <h2 id="message-sidebar-title">Vos demandes</h2>
-          <p>Vos messages sont conservés dans cet espace sur cet appareil.</p>
-          <button id="message-import" type="button" hidden>Importer les anciennes demandes de cet appareil</button>
-        </aside>
-      </div>
+        <div class="message-local-note">
+          <p>Messages enregistrés sur cet appareil.</p>
+          <button id="message-import" type="button" hidden>Récupérer mes anciennes demandes</button>
+        </div>
+      </section>
     </div>`;
   document.querySelectorAll('[data-message-project]').forEach(button => {
     button.onclick = () => selectThread(button.dataset.messageProject);
   });
-  $('#message-project').onchange = event => selectThread(event.target.value);
+  const projectField = $('#message-project');
+  if (projectField) projectField.onchange = event => selectThread(event.target.value);
+  for (const selector of ['#message-callback', '#message-phone-choice', '#message-email-choice']) {
+    $(selector).onchange = syncContactOptions;
+  }
+  $('#message-phone').oninput = event => event.target.setCustomValidity('');
   $('#message-form').onsubmit = saveRequest;
   const importer = $('#message-import');
   importer.hidden = stored.legacyImported || !readLegacy().length;
@@ -151,6 +172,22 @@ function renderSupport() {
   selectThread(selection);
 }
 
+function syncContactOptions() {
+  const enabled = $('#message-callback').checked;
+  const byEmail = $('#message-email-choice').checked;
+  $('#message-contact').hidden = !enabled;
+  $('#message-phone-field').hidden = byEmail;
+  $('#message-email-field').hidden = !byEmail;
+  const phone = $('#message-phone');
+  const email = $('#message-email');
+  phone.disabled = !(enabled && !byEmail);
+  email.disabled = !(enabled && byEmail);
+  phone.required = !phone.disabled;
+  email.required = !email.disabled;
+  phone.setCustomValidity('');
+  $('#message-submit').textContent = enabled ? 'Enregistrer la demande de contact' : 'Enregistrer ma demande';
+}
+
 function saveRequest(event) {
   event.preventDefault();
   const input = $('#message-text');
@@ -161,9 +198,21 @@ function saveRequest(event) {
     input.reportValidity();
     return;
   }
+  const wantsContact = $('#message-callback').checked;
+  const byEmail = $('#message-email-choice').checked;
+  const contactField = $(byEmail ? '#message-email' : '#message-phone');
+  if (wantsContact && !byEmail && contactField.value.replace(/\D/g, '').length < 6) {
+    contactField.setCustomValidity('Indiquez un numéro de téléphone valide.');
+    contactField.reportValidity();
+    return;
+  }
   const previous = readMessages();
-  const projectId = projectById.has($('#message-project').value) ? $('#message-project').value : '';
+  const projectId = selection;
   const entry = { id: crypto.randomUUID(), projectId, text, createdAt: new Date().toISOString() };
+  if (wantsContact) {
+    entry.channel = byEmail ? 'E-mail' : 'Téléphone';
+    entry.contact = contactField.value.trim();
+  }
   try {
     saveMessages({...previous, entries: [...previous.entries, entry]});
   } catch {
@@ -171,6 +220,8 @@ function saveRequest(event) {
     return;
   }
   input.value = '';
+  $('#message-callback').checked = false;
+  syncContactOptions();
   selectThread(projectId);
   status.textContent = 'Demande enregistrée.';
 }
