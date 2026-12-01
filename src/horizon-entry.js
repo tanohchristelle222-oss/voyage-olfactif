@@ -29,13 +29,27 @@ function showStatus(message, action) {
 function showAuth() {
   root.hidden = false;
   root.querySelector('.auth-box').innerHTML = `
-    <h2>Bienvenue sur Horizon.</h2>
-    <p class="muted">Connectez-vous pour retrouver votre profil et vos projets.</p>
+    <h2>Connexion à votre espace professionnel</h2>
+    <p class="muted">Accédez à votre profil et à vos projets Horizon.</p>
     <form id="horizon-auth-form">
-      <label for="profile-email">Adresse e-mail</label>
+      <label for="profile-email">Adresse e-mail professionnelle</label>
       <input id="profile-email" name="email" type="email" required autocomplete="email">
-      <label for="profile-password">Mot de passe</label>
-      <input id="profile-password" name="password" type="password" required autocomplete="current-password">
+      <div class="auth-password-label">
+        <label for="profile-password">Mot de passe</label>
+        <button id="horizon-auth-reset" class="auth-reset" type="button">Mot de passe oublié ?</button>
+      </div>
+      <div class="auth-password-field">
+        <input id="profile-password" name="password" type="password" required autocomplete="current-password">
+        <button id="horizon-auth-visibility" class="auth-visibility" type="button"
+          aria-label="Afficher le mot de passe" aria-controls="profile-password" title="Afficher le mot de passe">
+          <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
+            <circle cx="12" cy="12" r="3"/>
+            <path d="m3 3 18 18" hidden/>
+          </svg>
+        </button>
+      </div>
       <div id="account-details" hidden>
         <label for="profile-first">Prénom</label>
         <input id="profile-first" name="first" autocomplete="given-name" maxlength="50">
@@ -47,8 +61,7 @@ function showAuth() {
       <p id="horizon-auth-status" role="status" aria-live="polite"></p>
       <button class="primary" type="submit">Me connecter</button>
     </form>
-    <button id="horizon-auth-switch" type="button">Créer un compte</button>
-    <button id="horizon-auth-reset" type="button">Mot de passe oublié</button>`;
+    <button id="horizon-auth-switch" type="button">Créer un compte</button>`;
 
   const form = root.querySelector('form');
   const password = form.elements.password;
@@ -57,13 +70,26 @@ function showAuth() {
   const submit = form.querySelector('button');
   const toggle = root.querySelector('#horizon-auth-switch');
   const reset = root.querySelector('#horizon-auth-reset');
+  const visibility = root.querySelector('#horizon-auth-visibility');
+  const eyeSlash = visibility.querySelector('[hidden]');
+  function setPasswordVisibility(visible) {
+    password.type = visible ? 'text' : 'password';
+    const label = visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe';
+    visibility.setAttribute('aria-label', label);
+    visibility.title = label;
+    eyeSlash.toggleAttribute('hidden', !visible);
+  }
+  visibility.onclick = () => setPasswordVisibility(password.type === 'password');
   let signingUp = false;
   toggle.onclick = () => {
     signingUp = !signingUp;
     details.hidden = !signingUp;
+    reset.hidden = signingUp;
+    setPasswordVisibility(false);
     for (const input of details.querySelectorAll('input')) input.required = signingUp;
     password.autocomplete = signingUp ? 'new-password' : 'current-password';
     password.minLength = signingUp ? 8 : 0;
+    root.querySelector('.auth-box h2').textContent = signingUp ? 'Créer votre compte professionnel' : 'Connexion à votre espace professionnel';
     submit.textContent = signingUp ? 'Créer mon compte' : 'Me connecter';
     toggle.textContent = signingUp ? 'J’ai déjà un compte' : 'Créer un compte';
     status.textContent = '';
