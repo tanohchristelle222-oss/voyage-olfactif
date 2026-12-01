@@ -170,3 +170,10 @@ body[data-horizon-loading] > :not(#horizon-entry, noscript) {
     gap: 0;
   }
 }
+
+.header-right #help {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  white-space: normal;
+}

@@ -56,6 +56,6 @@ assert.match(element('#app').innerHTML, /Discuter avec Échanti/);
 assert.equal(lastSave.draft.market, 'Belgique');
 assert.doesNotMatch(run('welcome()'), /parcours guidé|village des senteurs|commandes\.html/);
 element('#help').onclick();
-assert.match(element('#modal').innerHTML, /Comment démarrer un projet/);
+assert.match(element('#modal').innerHTML, /Préparez votre projet avec Échanti/);
 assert.doesNotMatch(element('#modal').innerHTML, /Deux façons|parcours visuel/);
 console.log('PASS: saved project resumes, inline brief edits persist, and Échanti remains available.');
