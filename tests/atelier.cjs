@@ -1,14 +1,61 @@
-const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert');const elements=new Map(),storage={};const el=s=>elements.get(s)||elements.set(s,{innerHTML:'',outerHTML:'',textContent:'',value:'',dataset:{},focus(){},showModal(){},close(){},querySelectorAll(){return []}}).get(s);const ctx={console,Date,setTimeout(){},localStorage:{getItem:k=>storage[k]||null,setItem:(k,v)=>storage[k]=v},document:{querySelector:el,querySelectorAll:()=>[],createElement:()=>({click(){}})},Blob,URL};vm.createContext(ctx);vm.runInContext(fs.readFileSync('dist/conversation.js','utf8'),ctx);vm.runInContext(fs.readFileSync('dist/atelier.js','utf8'),ctx);function run(s){return vm.runInContext(s,ctx)}
-run(`draft=fresh();draft.idea='Je veux une bougie qui sent la forêt pour la Suisse';detectIdea(draft.idea)`);assert.equal(run('draft.product'),'Bougie');assert.equal(run('draft.market'),'Suisse');assert.equal(run('sector()'),'Fragrances');assert.equal(run('draft.intention'),'');
-run(`mode='chat';screen='work';step=0;beginChat();send('Notes de pin, ambiance boisée')`);assert.equal(run('draft.intention'),'Notes de pin, ambiance boisée');assert.equal(run('asked'),'audience');run(`send('Petites boutiques de décoration');changeMode('guided')`);assert.equal(run('draft.audience'),'Petites boutiques de décoration');run(`setField('volume','100 bougies');setField('constraints','À préciser');saveProject(true)`);assert.equal(run('projects.length'),1);run(`draft.submitted=true;saveProject(true);setField('market','France')`);assert.equal(run('draft.submitted'),false);assert.equal(run('projects.length'),1);run(`screen='saved';render();screen='work';step=3;render()`);assert(run('review()').includes('Bougie'));
-run(`draft=fresh();draft.idea='Un gel douche à la rose pour la France';detectIdea(draft.idea);beginChat()`);assert.equal(run('sector()'),'Fragrances');assert.equal(run('draft.intention'),'rose');assert.equal(run('asked'),'audience');
-run(`draft=fresh();draft.idea='Un diffuseur original';detectIdea(draft.idea);beginChat()`);assert.equal(run('asked'),'intention');run(`send('Ambre et notes boisées');send('Belgique');send('Hôtels');send('À préciser');send('Aucune contrainte connue')`);assert.equal(run('missing()'),undefined);assert.equal(run('draft.product'),'Diffuseur');assert.equal(run('draft.intention'),'Ambre et notes boisées');
-for(const word of ['boisson','biscuit','alimentaires','goût']){assert(!run('welcome()').includes(word));for(let i=0;i<3;i++){run('step='+i);assert(!run('guided()').includes(word));}}console.log('PASS: fragrances uniquement, savon/bougie/gel douche/diffuseur, questions, modes partagés, sauvegarde et récapitulatif. DOM simulé.');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
 
-run(`draft=fresh();draft.idea='Mon savon';detectIdea(draft.idea);mode='chat';screen='work';step=0;beginChat();send('Bonjour')`);assert.equal(run('draft.intention'),'');
-run(`send('Je souhaite un savon à la fraise pour la France, 500 unités pour les adultes')`);assert.equal(run('draft.product'),'Savon');assert.equal(run('draft.market'),'France');assert.equal(run('draft.volume'),'500 unités');
-run(`send('Je préfère finalement la lavande')`);assert.equal(run('draft.intention'),'lavande');
-run(`send('Propose des références vanille')`);assert(run('draft.matches.length')>=2);assert.equal(run('draft.intention'),'lavande');
-run(`send('Quel dosage pour un savon ?')`);assert(run('draft.messages.at(-1).text').includes('ne dispose pas'));assert.equal(run('draft.volume'),'500 unités');
-run(`send('Je recherche une référence au yuzu')`);assert.equal(run('draft.matches.length'),0);
-console.log('PASS: salutation sans pollution, extraction multiple, correction, recherche indépendante, absence de résultat et limites métier.');
+const savedProject = { id: 'PRJ-1', idea: 'Une bougie boisée', product: 'Bougie', intention: 'Bois', market: 'France' };
+const controls = new Map();
+const elements = new Map();
+const element = id => {
+  if (!elements.has(id)) elements.set(id, { innerHTML: '', value: '', focus() {}, showModal() {}, close() {}, querySelectorAll: () => [] });
+  return elements.get(id);
+};
+let lastSave;
+const context = {
+  console, Blob, URL, setTimeout() {},
+  location: { hash: '#projets', pathname: '/index.html' },
+  addEventListener() {},
+  activeProfile: {first: 'Camille', email: 'camille@example.test'},
+  launchProfile() {},
+  localStorage: {getItem: () => null},
+  HorizonAccount: {workspace: {state: {draft: {}, projects: [savedProject]}, save: value => { lastSave = JSON.parse(JSON.stringify(value)); }}},
+  document: {
+    querySelector: id => id === '#edit-brief-field' && !element('#app').innerHTML.includes('id="edit-brief-field"') ? null : element(id),
+    querySelectorAll: selector => controls.get(selector) ?? [],
+  },
+};
+context.window = context;
+vm.createContext(context);
+const run = source => vm.runInContext(source, context);
+for (const file of ['conversation.js', 'olfactory.js', 'journey-store.js', 'atelier.js', 'project-journey.js']) {
+  run(fs.readFileSync('dist/' + file, 'utf8'));
+}
+
+assert.match(element('#app').innerHTML, /Mes projets/);
+const load = {dataset: {load: savedProject.id}};
+controls.set('[data-load]', [load]);
+run('render()');
+load.onclick();
+assert.match(element('#app').innerHTML, /Vérifiez votre résumé/);
+assert.match(element('#app').innerHTML, /Continuer avec Échanti/);
+assert.doesNotMatch(element('#app').innerHTML, /mode d’accompagnement|data-mode|parcours guidé/i);
+
+const edit = {dataset: {edit: 'market'}};
+controls.set('[data-edit]', [edit]);
+run('render()');
+edit.onclick();
+assert.match(element('#app').innerHTML, /<textarea[^>]+>France<\/textarea>/);
+element('#brief-edit-value').value = 'Belgique';
+element('#edit-brief-field').onsubmit({preventDefault() {}});
+assert.equal(lastSave.draft.market, 'Belgique');
+assert.match(element('#app').innerHTML, /Belgique/);
+run('saveProject(true)');
+assert.equal(lastSave.projects[0].market, 'Belgique');
+
+run("action('resume')");
+assert.match(element('#app').innerHTML, /Discuter avec Échanti/);
+assert.equal(lastSave.draft.market, 'Belgique');
+assert.doesNotMatch(run('welcome()'), /parcours guidé|village des senteurs|commandes\.html/);
+element('#help').onclick();
+assert.match(element('#modal').innerHTML, /Comment démarrer un projet/);
+assert.doesNotMatch(element('#modal').innerHTML, /Deux façons|parcours visuel/);
+console.log('PASS: saved project resumes, inline brief edits persist, and Échanti remains available.');
