@@ -2,12 +2,3 @@
   flex-wrap: wrap;
   gap: .65rem;
 }
-
-.mini-mascot .echanti-voice-toggle {
-  min-height: 36px;
-  margin-left: auto;
-  padding: .35rem .7rem;
-  color: #79194f;
-  border-color: #e3c9d8;
-  font-size: .82rem;
-}

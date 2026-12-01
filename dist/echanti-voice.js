@@ -8,12 +8,11 @@ const lang=()=>document.documentElement.lang==='en'?'en':'fr';
 const synthesis = window.speechSynthesis;
 const Utterance = window.SpeechSynthesisUtterance;
 const canSpeak = Boolean(synthesis && Utterance);
-const voicePreference = 'horizon-echanti-voice';
 let voiceEnabled = true;
 let lastReply;
 let currentUtterance;
 try {
-  voiceEnabled = localStorage.getItem(voicePreference) !== 'off';
+  voiceEnabled = localStorage.getItem('horizon-echanti-voice') !== 'off';
 } catch {}
 
 function stopVoice() {
@@ -39,29 +38,6 @@ function speakReply(reply) {
   utterance.onerror = release;
   currentUtterance = utterance;
   synthesis.speak(utterance);
-}
-
-function syncVoiceControl() {
-  const button = document.querySelector('[data-echanti-voice]');
-  if (!button) return;
-  button.hidden = !canSpeak;
-  const english = lang() === 'en';
-  const label = english ? 'Échanti voice' : 'Voix d’Échanti';
-  const text = voiceEnabled
-    ? (english ? 'Mute voice' : 'Couper la voix')
-    : (english ? 'Turn on voice' : 'Activer la voix');
-  if (button.textContent !== text) button.textContent = text;
-  button.setAttribute('aria-label', label);
-  button.setAttribute('aria-pressed', String(voiceEnabled));
-  button.onclick = () => {
-    voiceEnabled = !voiceEnabled;
-    try {
-      localStorage.setItem(voicePreference, voiceEnabled ? 'on' : 'off');
-    } catch {}
-    if (voiceEnabled) speakReply(lastReply);
-    else stopVoice();
-    syncVoiceControl();
-  };
 }
 
 window.HorizonVoice = {
@@ -97,8 +73,7 @@ function mount(input){
  };
  input._voiceDispose=()=>localeObserver.disconnect();
 }
-function sync(){if(active&&!active.input.isConnected){active.recognition.abort();active=null;}document.querySelectorAll('#answer').forEach(mount);syncVoiceControl();}
+function sync(){if(active&&!active.input.isConnected){active.recognition.abort();active=null;}document.querySelectorAll('#answer').forEach(mount);}
 new MutationObserver(sync).observe(document.body,{childList:true,subtree:true});sync();
-window.addEventListener('horizonlanguagechange', syncVoiceControl);
 window.addEventListener('pagehide',()=>{active?.recognition.abort();stopVoice();});
 })();

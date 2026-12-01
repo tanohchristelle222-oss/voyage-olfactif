@@ -80,6 +80,7 @@ controls.set('[data-action]', [startChat]);
 run('render()');
 startChat.onclick();
 assert.match(element('#app').innerHTML, /id="chat-form"/);
+assert.doesNotMatch(element('#app').innerHTML, /Couper la voix|data-echanti-voice/);
 assert.match(element('#app').innerHTML, /placeholder="Ex\. Quelle fragrance fraîche conviendrait à notre gamme de soins \?"/);
 assert.equal(element('#answer').placeholder,'');
 const firstLetter = [...timers.entries()].find(([, timer]) => timer.delay === 180);
