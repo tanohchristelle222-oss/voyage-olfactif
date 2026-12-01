@@ -36,10 +36,11 @@ let chatExampleTimer;
 function welcomeGreeting() {
   const name = activeProfile?.first;
   if (!name) return '';
-  const letters = Array.from(name, (letter, index) =>
+  const greetingName = name.endsWith('.') ? name : name + '.';
+  const letters = Array.from(greetingName, (letter, index) =>
     `<span class="welcome-name-letter" style="--letter-order:${index}">${esc(letter)}</span>`
   ).join('');
-  return `<span>Bonjour</span> <span class="sr-only" data-no-translate>${esc(name)}</span><span data-welcome-name data-no-translate aria-hidden="true">${letters}</span>.<br>`;
+  return `<span>Bonjour</span> <span class="sr-only" data-no-translate>${esc(greetingName)}</span><span data-welcome-name data-no-translate aria-hidden="true">${letters}</span><br>`;
 }
 
 function chatPrompt() {
