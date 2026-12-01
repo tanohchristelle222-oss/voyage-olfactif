@@ -7,6 +7,6 @@
   "type": "module",
   "scripts": {
     "build": "npm run build:account",
-    "build:account": "esbuild src/horizon-entry.js --bundle --minify --format=esm --outfile=dist/horizon-entry.js --legal-comments=eof"
+    "build:account": "esbuild src/horizon-entry.js --bundle --minify --format=esm --outfile=dist/horizon-session.js --legal-comments=eof"
   }
 }

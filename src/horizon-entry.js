@@ -2,7 +2,8 @@ import { openWorkspace, readAccount, saveAccount, supabase } from './supabase.js
 
 const root = document.querySelector('#horizon-entry');
 const pageScripts = JSON.parse(document.querySelector('#horizon-page-scripts').textContent);
-const usesWorkspace = pageScripts.some(source => source.split('?')[0] === 'atelier.js');
+const isAtelier = pageScripts.some(source => source.split('?')[0] === 'atelier.js');
+const usesWorkspace = isAtelier || pageScripts.includes('support-messages.js');
 const emailPage = new URL('index.html', location.href).href;
 let account;
 let workspace;
@@ -322,6 +323,7 @@ async function start() {
     usesWorkspace ? openWorkspace(user.id, showStatus) : null,
   ]);
   window.HorizonAccount = {
+    userId: user.id,
     profile: account,
     workspace,
     async update(changes) {
@@ -361,7 +363,7 @@ async function start() {
   });
   root.remove();
   delete document.body.dataset.horizonLoading;
-  if (usesWorkspace) importBrowserProjects(user.email);
+  if (isAtelier) importBrowserProjects(user.email);
 }
 
 start().catch(() => {
