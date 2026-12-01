@@ -6,13 +6,17 @@ const savedProject = { id: 'PRJ-1', idea: 'Une bougie boisée', product: 'Bougie
 const controls = new Map();
 const elements = new Map();
 const element = id => {
-  if (!elements.has(id)) elements.set(id, { innerHTML: '', value: '', focus() {}, showModal() {}, close() {}, querySelectorAll: () => [] });
+  if (!elements.has(id)) elements.set(id, { innerHTML: '', value: '', isConnected: true, focus() {}, showModal() {}, close() {}, addEventListener(name, callback) { this['on'+name] = callback; }, querySelectorAll: () => [] });
   return elements.get(id);
 };
 let lastSave;
 let latestSpoken;
+let nextTimer = 0;
+const timers = new Map();
 const context = {
-  console, Blob, URL, URLSearchParams, setTimeout() {},
+  console, Blob, URL, URLSearchParams,
+  setTimeout(callback, delay) { const id = ++nextTimer; timers.set(id, {callback, delay}); return id; },
+  clearTimeout(id) { timers.delete(id); },
   location: { hash: '#projets', pathname: '/index.html' },
   history: {replaceState(_state, _title, url) { context.location.hash = new URL(url, 'https://example.test').hash; }},
   addEventListener() {},
@@ -76,7 +80,26 @@ controls.set('[data-start]', [startChat]);
 run('render()');
 startChat.onclick();
 assert.match(element('#app').innerHTML, /id="chat-form"/);
-assert.match(element('#app').innerHTML, /placeholder="Ex\. Je veux créer un parfum qui sent la fraise\."/);
+assert.match(element('#app').innerHTML, /placeholder="Ex\. Quelle fragrance fraîche conviendrait à notre gamme de soins \?"/);
+assert.equal(element('#answer').placeholder,'');
+const firstLetter = [...timers.entries()].find(([, timer]) => timer.delay === 180);
+assert.ok(firstLetter);
+timers.delete(firstLetter[0]);
+firstLetter[1].callback();
+assert.equal(element('#answer').placeholder,'E');
+const secondLetter = [...timers.entries()].find(([, timer]) => timer.delay === 34);
+assert.ok(secondLetter);
+timers.delete(secondLetter[0]);
+secondLetter[1].callback();
+assert.equal(element('#answer').placeholder,'Ex');
+assert.equal(element('#answer').value,'');
+element('#answer').oninput();
+assert.match(element('#answer').placeholder,/gamme de soins/);
+assert.equal([...timers.values()].some(timer=>timer.delay===34),false);
+context.matchMedia = () => ({matches:true});
+run('animateChatPrompt()');
+assert.match(element('#answer').placeholder,/gamme de soins/);
+delete context.matchMedia;
 assert.equal(run('draft.messages[0].role'), 'bot');
 assert.doesNotMatch(run('draft.messages[0].text'), /repris votre idée/);
 
