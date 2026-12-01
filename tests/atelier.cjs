@@ -72,11 +72,11 @@ assert.doesNotMatch(element('#modal').innerHTML, /Deux façons|parcours visuel/)
 console.log('PASS: saved project resumes, inline brief edits persist, and Échanti remains available.');
 run('draft = fresh(); screen = "welcome"; render()');
 assert.doesNotMatch(element('#app').innerHTML, /<textarea|chat-form|qui sent la fraise/);
-assert.match(element('#app').innerHTML, /Discuter avec Échanti/);
+assert.match(element('#app').innerHTML, /data-action="new">Discuter avec Échanti/);
 assert.equal(run('draft.messages.length'), 0);
 
-const startChat = {};
-controls.set('[data-start]', [startChat]);
+const startChat = {dataset: {action:'new'}};
+controls.set('[data-action]', [startChat]);
 run('render()');
 startChat.onclick();
 assert.match(element('#app').innerHTML, /id="chat-form"/);
@@ -124,6 +124,23 @@ const chatBeforeReturn = run('JSON.stringify(draft.messages)');
 run('resumeChat()');
 assert.equal(run('JSON.stringify(draft.messages)'), chatBeforeReturn);
 assert.equal(run("draft.messages.filter(message => message.role === 'user' && message.text === draft.idea).length"), 1);
+
+run("screen = 'welcome'; render()");
+startChat.onclick();
+assert.equal(context.location.hash, '#assistant');
+assert.equal(run('draft.id'), null);
+assert.equal(run('draft.product'), '');
+assert.equal(run('draft.messages.length'), 1);
+assert.equal(run('draft.messages[0].text'), greetingQuestion);
+const pausedProject = lastSave.projects.find(project => project.idea === 'Je veux créer un parfum qui sent la fraise.');
+assert.ok(pausedProject?.id);
+assert.equal(JSON.stringify(pausedProject.messages), chatBeforeReturn);
+run('showRoute()');
+assert.equal(run('draft.messages.length'), 1);
+assert.equal(lastSave.projects.filter(project => project.id === pausedProject.id).length, 1);
+run('screen = "welcome"; render()');
+startChat.onclick();
+assert.equal(lastSave.projects.length, 2);
 
 const newIdea = {dataset: {action:'new'}};
 controls.set('[data-action]', [newIdea]);
