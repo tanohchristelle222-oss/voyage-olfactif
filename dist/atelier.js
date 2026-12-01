@@ -32,35 +32,14 @@ function openSavedProject(id) {
 const automaticIdea = 'Projet à préciser dans la conversation';
 const professionalExample = 'Ex. Quelle fragrance fraîche conviendrait à notre gamme de soins ?';
 let chatExampleTimer;
-let welcomeNamePlayed = false;
 
-function animateWelcomeName() {
-  const field = $('[data-welcome-name]');
-  if (!field?.textContent || welcomeNamePlayed
-      || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-
-  welcomeNamePlayed = true;
-  const letters = Array.from(field.textContent);
-  let length = 0;
-  field.textContent = '';
-  field.classList.add('welcome-name-typing');
-  function showNextLetter() {
-    if (!field.isConnected) return;
-    field.textContent += letters[length++];
-    if (length < letters.length) setTimeout(showNextLetter, 105);
-    else field.classList.remove('welcome-name-typing');
-  }
-
-  if (document.body?.hasAttribute('data-horizon-loading')) {
-    const observer = new MutationObserver(() => {
-      if (document.body.hasAttribute('data-horizon-loading')) return;
-      observer.disconnect();
-      if (field.isConnected) setTimeout(showNextLetter, 240);
-    });
-    observer.observe(document.body, {attributes: true, attributeFilter: ['data-horizon-loading']});
-    return;
-  }
-  setTimeout(showNextLetter, 240);
+function welcomeGreeting() {
+  const name = activeProfile?.first;
+  if (!name) return '';
+  const letters = Array.from(name, (letter, index) =>
+    `<span class="welcome-name-letter" style="--letter-order:${index}">${esc(letter)}</span>`
+  ).join('');
+  return `<span>Bonjour</span> <span class="sr-only" data-no-translate>${esc(name)}</span><span data-welcome-name data-no-translate aria-hidden="true">${letters}</span>.<br>`;
 }
 
 function chatPrompt() {
@@ -114,8 +93,8 @@ function mascot(){return '<img class="echanti-render" src="assets/products/echan
 function sector(){return 'Fragrances'}
 function setField(k,v){if(draft[k]!==v){if(k==='product'){draft.productDetail='';draft.texture='';}draft[k]=v;draft.submitted=false}persist()}
 function summary(){return `<section class="summary"><div class="eyebrow">VOS RÉPONSES, AU MÊME ENDROIT</div><h2 style="margin-top:12px">Votre idée se précise.</h2><span class="sector">${sector()}</span><dl><dt>Votre idée de départ</dt><dd>${esc(draft.idea)||'À renseigner'}</dd>${Object.keys(fieldNames).map(k=>`<dt>${fieldNames[k]}</dt><dd>${esc(draft[k])||'À préciser'}</dd>`).join('')}</dl>${inspirationGallery(false)}<hr><b style="font-size:12px">Le bon relais, au bon moment.</b><p class="smallnote">Ce résumé aide le commercial à qualifier votre demande. Les références, leur compatibilité et les échantillons nécessitent une validation Givaudan.</p><button data-action="save" style="width:100%">Enregistrer mon projet</button></section>`}
-function render(){window.HorizonShell?.sync(screen);document.querySelectorAll('[data-screen]').forEach(b=>b.classList.toggle('active',b.dataset.screen===screen||(b.dataset.screen==='welcome'&&screen==='work')));$('#count').textContent=projects.length?`(${projects.length})`:'';$('#app').innerHTML=screen==='welcome'?welcome():screen==='saved'?savedView():workView();if(screen==='work'&&step!==3){const box=$('#messages');if(box)box.scrollTop=box.scrollHeight;window.HorizonVoice?.speakLatest(draft.messages)}else window.HorizonVoice?.stop();if(screen==='welcome')animateWelcomeName();else welcomeNamePlayed=false;bind()}
-function welcome(){return `<section class="welcome"><div><div class="eyebrow">GIVAUDAN HORIZON</div><h1>${activeProfile?.first?`<span>Bonjour</span> <span class="sr-only" data-no-translate>${esc(activeProfile.first)}</span><span data-welcome-name data-no-translate aria-hidden="true">${esc(activeProfile.first)}</span>.<br>`:''}Quelle est votre idée ?</h1><p class="intro">Échangez avec Échanti pour préciser votre idée et préparer votre brief.</p><div class="idea-send"><button class="primary" data-start="chat">Discuter avec Échanti ↗</button></div></div><div class="scene"><span class="floating-tag a">Vos mots suffisent.</span>${mascot()}<span class="floating-tag b">Échanti vous accompagne ✧</span></div></section>${draft.product?'<button data-action="resume">Reprendre mon projet →</button>':''}${homeActivity()}`}
+function render(){window.HorizonShell?.sync(screen);document.querySelectorAll('[data-screen]').forEach(b=>b.classList.toggle('active',b.dataset.screen===screen||(b.dataset.screen==='welcome'&&screen==='work')));$('#count').textContent=projects.length?`(${projects.length})`:'';$('#app').innerHTML=screen==='welcome'?welcome():screen==='saved'?savedView():workView();if(screen==='work'&&step!==3){const box=$('#messages');if(box)box.scrollTop=box.scrollHeight;window.HorizonVoice?.speakLatest(draft.messages)}else window.HorizonVoice?.stop();bind()}
+function welcome(){return `<section class="welcome"><div><div class="eyebrow">GIVAUDAN HORIZON</div><h1>${welcomeGreeting()}Quelle est votre idée ?</h1><p class="intro">Échangez avec Échanti pour préciser votre idée et préparer votre brief.</p><div class="idea-send"><button class="primary" data-start="chat">Discuter avec Échanti ↗</button></div></div><div class="scene"><span class="floating-tag a">Vos mots suffisent.</span>${mascot()}<span class="floating-tag b">Échanti vous accompagne ✧</span></div></section>${draft.product?'<button data-action="resume">Reprendre mon projet →</button>':''}${homeActivity()}`}
 function homeActivity(){let business={},tracked=[];try{business=JSON.parse(localStorage.getItem('fragrance-demo-v2'))||{};tracked=JSON.parse(localStorage.getItem('horizon-samples-v1:'+(activeProfile?.email||'demo')))||[]}catch{}const sampleCount=tracked.length?tracked.filter(s=>s.phase<2).length:(business.samples||[]).length;return `<section class="home-activity"><div class="activity-heading"><h2>À retrouver dans votre espace</h2><span class="muted">Vos activités récentes</span></div><div class="activity-grid"><a href="echantillons.html" class="activity-card"><span>Échantillons en cours</span><strong>${sampleCount}</strong><small>Retrouver mes demandes et leur suivi →</small></a><a href="index.html#projets" class="activity-card"><span>Projets enregistrés</span><strong>${projects.length}</strong><small>Reprendre un projet enregistré →</small></a></div></section>`}
 function workView(){return `<div class="topline"><div><div class="eyebrow">HORIZON · ${sector()}</div><h1 style="font-size:36px">Faisons avancer votre idée.</h1></div></div><div class="workspace"><section class="panel reveal">${step===3?review():chatView()}</section>${summary()}</div><div class="actions">${step===3?'<button data-action="resume">Continuer avec Échanti</button>':''}${step===3&&projects.some(project=>project.id===draft.id)?`<a class="button" href="accompagnement.html?project=${encodeURIComponent(draft.id)}">Écrire à propos de ce projet</a>`:''}<button data-screen="welcome">← Retour à l’accueil</button><button data-action="export">Télécharger mon résumé ↓</button></div>`}
 function productDetailQuestion(){const p=normalized(draft.product||'');return /savon/.test(p)?'Un savon solide ou liquide ?':/bougie/.test(p)?'Quelle cire ou quel support, si vous le savez ?':/parfum/.test(p)?'Quel format envisagez-vous : spray, solide ou autre ?':/diffuseur/.test(p)?'Quel type de diffuseur envisagez-vous ?':/creme/.test(p)?'À quel usage destinez-vous cette crème : visage, corps ou mains ?':/gel|shampo|soin/.test(p)?'Souhaitez-vous préciser l’usage ou la présentation de votre produit ?':'Pouvez-vous préciser le type ou le format de votre produit ?'}

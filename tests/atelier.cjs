@@ -127,50 +127,13 @@ const savedCount=lastSave.projects.length;
 run("screen = 'saved'; render()");
 newIdea.onclick();
 assert.equal(lastSave.projects.length,savedCount);
-assert.match(run('welcome()'), /aria-hidden="true">Camille<\/span>/);
-const nameField = element('[data-welcome-name]');
-const nameClasses = new Set();
-nameField.classList = {add: name => nameClasses.add(name), remove: name => nameClasses.delete(name)};
-nameField.textContent = 'gloire de merveille';
-run('welcomeNamePlayed=false; animateWelcomeName()');
-assert.equal(nameField.textContent,'');
-assert.ok(nameClasses.has('welcome-name-typing'));
-const nameStart = [...timers.entries()].find(([, timer]) => timer.delay === 240);
-assert.ok(nameStart);
-timers.delete(nameStart[0]);
-nameStart[1].callback();
-assert.equal(nameField.textContent,'g');
-const nameNext = [...timers.entries()].find(([, timer]) => timer.delay === 105);
-assert.ok(nameNext);
-timers.delete(nameNext[0]);
-nameNext[1].callback();
-assert.equal(nameField.textContent,'gl');
-for (const letter of 'oire de merveille') {
-  const task = [...timers.entries()].find(([, timer]) => timer.delay === 105);
-  assert.ok(task);
-  timers.delete(task[0]);
-  task[1].callback();
-  assert.equal(nameField.textContent.at(-1),letter);
-}
-assert.equal(nameField.textContent,'gloire de merveille');
-assert.equal(nameClasses.has('welcome-name-typing'),false);
-nameField.textContent = 'Camille';
-context.matchMedia = () => ({matches:true});
-run('welcomeNamePlayed=false; animateWelcomeName()');
-assert.equal(nameField.textContent,'Camille');
-delete context.matchMedia;
-let loading = true;
-let whenVisible;
-const pendingBefore = timers.size;
-nameField.textContent = 'Camille';
-context.document.body = {hasAttribute: () => loading};
-context.MutationObserver = class {
-  constructor(callback) { whenVisible = callback; }
-  observe() {}
-  disconnect() {}
-};
-run('welcomeNamePlayed=false; animateWelcomeName()');
-assert.equal(timers.size,pendingBefore);
-loading = false;
-whenVisible();
-assert.equal(timers.size,pendingBefore + 1);
+const greeting = run('welcomeGreeting()');
+assert.match(greeting,/class="sr-only" data-no-translate>Camille<\/span>/);
+assert.match(greeting,/aria-hidden="true"><span class="welcome-name-letter" style="--letter-order:0">C<\/span>/);
+assert.match(greeting,/--letter-order:6">e<\/span>/);
+context.activeProfile.first='gloire de merveille';
+const fullName = run('welcomeGreeting()');
+assert.match(fullName,/data-no-translate>gloire de merveille<\/span>/);
+assert.equal((fullName.match(/welcome-name-letter/g)||[]).length,19);
+assert.match(fullName,/--letter-order:18">e<\/span>/);
+assert.match(fs.readFileSync('dist/welcome-name-letters.css','utf8'),/prefers-reduced-motion: reduce/);
