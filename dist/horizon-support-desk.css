@@ -1,0 +1,252 @@
+#app:has(.support-desk) > .page-visual-guide {
+  display: none;
+}
+
+.support-desk {
+  --support-ink: #35172c;
+  --support-accent: #821751;
+  --support-border: #e6d6e0;
+  width: 100%;
+  max-width: 62rem;
+  margin-inline: auto;
+  color: var(--support-ink);
+}
+
+.support-desk [hidden] {
+  display: none !important;
+}
+
+.support-intro {
+  padding: clamp(1rem, 3vw, 2.5rem) 0;
+}
+
+.support-intro h1 {
+  margin: 0;
+  max-width: 24ch;
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  line-height: 1.08;
+}
+
+.support-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.support-choices .support-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: .55rem;
+  min-height: 9.5rem;
+  padding: clamp(1rem, 2vw, 1.65rem);
+  border: 1px solid var(--support-border);
+  border-radius: 1rem;
+  background: white;
+  color: var(--support-ink);
+  text-align: left;
+}
+
+.support-choices .support-choice:first-child {
+  background: #faedf5;
+}
+
+.support-choices .support-choice:hover {
+  border-color: var(--support-accent);
+}
+
+.support-choice strong {
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.support-choice span {
+  color: #695364;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.support-form-panel,
+.support-record {
+  max-width: 48rem;
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 1.8rem);
+  border: 1px solid var(--support-border);
+  border-radius: 1rem;
+  background: white;
+  overflow-wrap: anywhere;
+}
+
+.support-form-panel h2 {
+  margin: 0 0 1.1rem;
+}
+
+.support-field {
+  display: grid;
+  gap: .35rem;
+  margin-bottom: .95rem;
+}
+
+.support-field > label,
+.support-methods legend {
+  color: var(--support-ink);
+  font-size: 1rem;
+  font-weight: 550;
+}
+
+.support-field input,
+.support-field select,
+.support-field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: .65rem .8rem;
+  border: 1px solid var(--support-border);
+  border-radius: .65rem;
+  background: #fffcfe;
+  color: var(--support-ink);
+  font: inherit;
+}
+
+.support-field textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.support-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem 1rem;
+  margin: 0 0 .95rem;
+  padding: 0;
+  border: 0;
+}
+
+.support-methods legend {
+  margin-bottom: .35rem;
+}
+
+.support-methods label {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2rem;
+  cursor: pointer;
+}
+
+.support-methods input {
+  accent-color: var(--support-accent);
+}
+
+.support-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .65rem;
+}
+
+.support-actions .primary {
+  min-height: 42px;
+}
+
+.support-desk .support-back,
+.support-desk a {
+  padding: .35rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--support-accent);
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
+.support-brief {
+  padding: .8rem 1rem;
+  margin-bottom: 1rem;
+  border-left: 3px solid #bc6394;
+  border-radius: .25rem .7rem .7rem .25rem;
+  background: #faf2f7;
+  overflow-wrap: anywhere;
+}
+
+.support-brief h3 {
+  margin: 0 0 .4rem;
+  font-size: 1.15rem;
+}
+
+.support-brief dl {
+  margin: .35rem 0;
+}
+
+.support-brief dl div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem .55rem;
+}
+
+.support-brief dt,
+.support-record-meta,
+.support-storage {
+  color: #695364;
+}
+
+.support-brief dd {
+  margin: 0;
+}
+
+#support-status:empty {
+  display: none;
+}
+
+.support-history {
+  margin-top: 1.4rem;
+  padding-top: .9rem;
+  border-top: 1px solid var(--support-border);
+}
+
+.support-history summary {
+  width: fit-content;
+  padding: .4rem 0;
+  color: var(--support-accent);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.support-record {
+  margin-block: .65rem;
+  padding: .8rem 1rem;
+}
+
+.support-record > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .3rem .6rem;
+}
+
+.support-record h3,
+.support-record p {
+  margin: 0;
+}
+
+.support-record p {
+  margin-block: .35rem;
+  white-space: pre-wrap;
+}
+
+.support-storage {
+  margin-block: .65rem 0;
+}
+
+@media (max-width: 700px) {
+  .support-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .support-choices .support-choice {
+    min-height: 7.5rem;
+  }
+}

@@ -863,5 +863,19 @@
   "Numéro de téléphone": "Phone number",
   "Adresse e-mail": "Email address",
   "Enregistrer la demande de contact": "Save contact request",
-  "Indiquez un numéro de téléphone valide.": "Enter a valid phone number."
+  "Indiquez un numéro de téléphone valide.": "Enter a valid phone number.",
+  "Comment pouvons-nous vous aider ?": "How can we help you?",
+  "Parler d’un projet": "Discuss a project",
+  "Choisissez un projet enregistré et écrivez à propos de son brief.": "Choose a saved project and write about its brief.",
+  "Être recontacté": "Request a follow-up",
+  "Décrivez votre besoin et choisissez le téléphone ou l’e-mail.": "Describe what you need and choose phone or email.",
+  "Choisir un projet": "Choose a project",
+  "Ouvrir le brief complet": "Open the full brief",
+  "Sur quel point souhaitez-vous avancer ?": "What would you like to discuss?",
+  "Enregistrer mon message": "Save my message",
+  "Retrouvez ici les projets que vous avez enregistrés dans Horizon.": "Find the projects you saved in Horizon here.",
+  "Décrivez votre question ou le problème rencontré.": "Describe your question or the issue you encountered.",
+  "Demande de contact": "Contact request",
+  "Aucune demande pour le moment.": "No requests yet.",
+  "Demandes enregistrées sur cet appareil.": "Requests are saved on this device."
 }
