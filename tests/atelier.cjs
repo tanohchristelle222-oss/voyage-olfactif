@@ -103,6 +103,16 @@ delete context.matchMedia;
 assert.equal(run('draft.messages[0].role'), 'bot');
 assert.doesNotMatch(run('draft.messages[0].text'), /repris votre idée/);
 
+const greetingQuestion = run('draft.messages[0].text');
+run('resumeChat(); resumeChat()');
+assert.equal(run('draft.messages.length'), 1);
+assert.equal(run('asked'), 'product');
+
+run("draft.messages.push(...Array.from({length: 4}, () => ({role: 'bot', text: 'Reprenons à partir de vos réponses. ' + questions.product})))");
+run('resumeChat()');
+assert.deepEqual(lastSave.draft.messages, [{role: 'bot', text: greetingQuestion}]);
+assert.equal(run('draft.messages.length'), 1);
+
 element('#answer').value = 'Je veux créer un parfum qui sent la fraise.';
 element('#chat-form').onsubmit({preventDefault() {}});
 assert.equal(run('draft.idea'), element('#answer').value);
@@ -110,7 +120,9 @@ assert.equal(run('draft.messages[1].role'), 'user');
 assert.equal(run('draft.messages[1].text'), element('#answer').value);
 assert.match(run('draft.messages[2].text'), /fraise/);
 assert.match(latestSpoken, /fraise/);
+const chatBeforeReturn = run('JSON.stringify(draft.messages)');
 run('resumeChat()');
+assert.equal(run('JSON.stringify(draft.messages)'), chatBeforeReturn);
 assert.equal(run("draft.messages.filter(message => message.role === 'user' && message.text === draft.idea).length"), 1);
 
 const newIdea = {dataset: {action:'new'}};
