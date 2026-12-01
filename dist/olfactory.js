@@ -1,6 +1,6 @@
 /* Sensory directions are illustrative choices, not validated product references. */
 const scentDirections={
-ambiance:{name:'une ambiance à découvrir',choices:[['gourmand','Une envie gourmande','Des évocations douces, vanillées, caramélisées ou pâtissières.','vanille-gourmande.png','gourmand'],['floral','Une envie florale','Une impression de fleurs, légère ou enveloppante.','rose-fraiche.png','floral'],['boise','Une envie boisée','Un univers chaleureux évoquant les bois.','vanille-boisee.png','boise']]},
+ambiance:{name:'une ambiance à découvrir',choices:[['gourmand','Une envie gourmande','Des évocations douces, vanillées, caramélisées ou pâtissières.','vanille-gourmande.png','gourmand'],['floral','Une envie florale','Une impression de fleurs, légère ou enveloppante.','rose-fraiche.png','floral'],['boise','Une envie boisée','Un univers chaleureux évoquant les bois.',null,'boise']]},
 gourmand:{name:'sucré / gourmand',choices:[['vanille','Vanille douce','Une piste douce et enveloppante, à explorer ensuite.','vanille-cremeuse.png','vanille'],['caramel','Caramel','Une évocation de sucre doré, crémeuse ou toastée selon votre choix.','caramel-cremeux.png','caramel'],['pistache','Pistache gourmande','Une piste douce, avec une évocation de fruits à coque.','pistache-cremeuse.png','pistache'],['chocolat','Chocolat','Une évocation de cacao, plus douce ou plus profonde.','chocolat-inspiration.png','chocolat']]},
 caramel:{name:'caramel',choices:[['cremeux','Doux & crémeux','Un caramel tendre, rond et enveloppant.','caramel-cremeux.png'],['dore','Doré & chaleureux','Une impression de sucre doré, plus chaude et généreuse.','caramel-dore.png'],['toaste','Intense & toasté','Un caractère plus profond, évoquant un caramel brun et toasté.','caramel-toaste.png']]},
 chocolat:{name:'chocolat',choices:[['cacao','Cacao intense','Une évocation de cacao profond, avec une impression peu sucrée.'],['doux','Doux & lacté','Une direction chocolatée ronde et enveloppante.'],['gourmand','Chocolat & vanille','Une évocation gourmande mêlant chocolat et vanille.']]},
@@ -21,17 +21,48 @@ musc:{name:'musc',choices:[['coton','Propre & coton','Une évocation de linge pr
 function scentGroup(text){const t=normalized(text);if(/caramel/.test(t))return 'caramel';if(/chocolat|cacao/.test(t))return 'chocolat';if(/pistache|pistage/.test(t))return 'pistache';if(/coco/.test(t))return 'coco';if(/amande/.test(t))return 'amande';if(/jasmin/.test(t))return 'jasmin';if(/vanille/.test(t))return 'vanille';if(/\brose\b/.test(t))return 'rose';if(/lavande/.test(t))return 'lavande';if(/fraise/.test(t))return 'fraise';if(/citron|agrume|orange|bergamote/.test(t))return 'agrumes';if(/musc|coton/.test(t))return 'musc';if(/bois|cedre|santal/.test(t))return 'boise';if(/floral|fleur|jasmin/.test(t))return 'floral';if(/sucre|gourmand|dessert|patisser|bonbon/.test(t))return 'gourmand';return null}
 function offerDirections(repeat=false){if(!draft.product)return null;if(/creme/.test(normalized(draft.product))&&(!draft.productDetail||!draft.texture))return null;const group=scentGroup(draft.intention)||((!draft.intention||/^(?:a preciser|a explorer)$/.test(normalized(draft.intention)))?'ambiance':null);if(!group)return null;if(!repeat&&(draft.pendingOlfactory===group||(draft.olfactoryChoice?.group===group&&draft.intention.includes(draft.olfactoryChoice.title))))return null;draft.pendingOlfactory=group;return {role:'bot',text:group==='ambiance'?'Pas besoin de connaître une note précise. Voici trois univers pour commencer : lequel vous attire ?':group==='gourmand'?'« Sucré » peut évoquer plusieurs univers. Pour votre '+draft.product.toLowerCase()+', voici quatre pistes à découvrir. Laquelle vous attire ?':`Pour votre ${draft.product.toLowerCase()}, explorons trois directions autour de ${scentDirections[group].name}. Laquelle se rapproche le plus de votre idée ?`,scentGroup:group};}
 
+const noteTiles = {
+  fraise: 'top-left', agrumes: 'top-center', lavande: 'top-right',
+  coco: 'middle-left', amande: 'middle-center', jasmin: 'middle-right',
+  boise: 'bottom-left', musc: 'bottom-center', floral: 'bottom-right',
+};
+
+function scentProposal(message) {
+  if (message.role !== 'bot') return null;
+  const directions = Object.hasOwn(scentDirections, message.scentGroup) ? scentDirections[message.scentGroup] : null;
+  if (directions) {
+    return {
+      image: noteTiles[message.scentGroup] ? {tile: noteTiles[message.scentGroup]}
+        : message.scentGroup === 'chocolat' ? {file:'chocolat-inspiration.png'} : null,
+      choices: directions.choices.map(([, title, description, file, group]) => ({
+        title,
+        description,
+        image: file ? {file} : noteTiles[group] ? {tile: noteTiles[group]} : null,
+      })),
+    };
+  }
+  if (!Array.isArray(message.referenceIds)) return null;
+  const choices = message.referenceIds.flatMap(id => {
+    const reference = fragranceRefs.find(item => item.id === id);
+    if (!reference) return [];
+    const {name:title, description, file, note} = reference;
+    return [{title, description, image: file ? {file} : noteTiles[note] ? {tile: noteTiles[note]} : null}];
+  });
+  return choices.length ? {choices} : null;
+}
+
 function scentMessageText(message) {
   const text = message.text ?? '';
-  const choices = scentDirections[message.scentGroup]?.choices;
-  if (!choices) {
+  const proposal = scentProposal(message);
+  if (!proposal) {
     return message.role === 'bot'
       ? text.replace('Consultez leurs cartes ci-dessous. ', '')
         .replace('Vous pouvez aussi cliquer sur « Expliquez-moi la question » pour obtenir une explication de la question en cours.', 'Vous pouvez m’écrire « Expliquez-moi la question ».')
       : text;
   }
-  const suggestions = choices.map(([, title, description]) => title + ' — ' + description);
-  return [text, '', ...suggestions].join('\n');
+  const lines = [text, '', ...proposal.choices.map(({title, description}) => title + ' — ' + description)];
+  if (message.followUp) lines.push('', message.followUp);
+  return lines.join('\n');
 }
 
 function scentChoiceFromText(group, text) {

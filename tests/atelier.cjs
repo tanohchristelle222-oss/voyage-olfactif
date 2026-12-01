@@ -174,6 +174,7 @@ assert.equal(run('shownIdea()'), '');
 run('send("Je veux créer un savon solide, avec une odeur gourmande.")');
 assert.equal(lastSave.draft.product,'Savon');
 assert.match(element('#app').innerHTML, /Pistache gourmande/);
+assert.match(element('#app').innerHTML, /assets\/olfactory\/pistache-cremeuse\.png/);
 assert.doesNotMatch(element('#app').innerHTML, /data-answer|data-scent|data-reference|compare-scents|prepare-brief/);
 
 run('send("Je préfère le caramel.")');
@@ -184,7 +185,9 @@ assert.match(lastSave.draft.intention,/caramel — Doux & crémeux/);
 assert.equal(lastSave.draft.character,'Doux & crémeux');
 
 run('send("Propose une référence à la fraise")');
-assert.match(lastSave.draft.messages.at(-1).text,/Fraise tendre/);
+assert.equal(lastSave.draft.messages.at(-1).referenceIds[0], 'DEMO-FRA-01');
+assert.match(run('scentMessageText(draft.messages.at(-1))'),/Fraise tendre/);
+assert.match(element('#app').innerHTML, /note-top-left/);
 assert.doesNotMatch(element('#app').innerHTML, /data-reference/);
 run('send("Parlons du budget")');
 assert.equal(run('asked'),'budget');

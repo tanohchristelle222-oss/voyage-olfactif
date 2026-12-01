@@ -186,10 +186,31 @@ function nextQuestion() {
   return 'Votre premier brief est prêt. Vous pouvez écrire « Voir mon résumé » pour le relire, ou me donner votre budget, votre calendrier ou vos exigences.';
 }
 
-function chatView() {
-  const messages = draft.messages.map(message =>
-    `<div class="bubble ${message.role === 'user' ? 'user' : ''}"><div class="chat-message-text">${esc(scentMessageText(message))}</div></div>`
+function proposalImage(image) {
+  if (!image) return '';
+  if (image.file) return `<img class="proposal-image" src="assets/olfactory/${esc(image.file)}" alt="" loading="lazy" decoding="async">`;
+  return `<span class="proposal-image proposal-note note-${esc(image.tile)}" aria-hidden="true"></span>`;
+}
+
+function chatBubble(message) {
+  const proposal = scentProposal(message);
+  const bubble = message.role === 'user' ? 'bubble user' : 'bubble';
+  if (!proposal) return `<div class="${bubble}"><div class="chat-message-text">${esc(scentMessageText(message))}</div></div>`;
+
+  const illustrated = proposal.choices.some(choice => choice.image);
+  const choices = proposal.choices.map(({title,description,image}) =>
+    `<li>${proposalImage(image)}<div><b>${esc(title)}</b><p>${esc(description)}</p></div></li>`
   ).join('');
+  return `<div class="bubble bubble-proposal">
+    <div class="chat-message-text">${esc(message.text)}</div>
+    ${proposalImage(proposal.image)}
+    <ul class="proposal-choices${illustrated ? ' proposal-choices-illustrated' : ''}">${choices}</ul>
+    ${message.followUp ? `<div class="chat-message-text">${esc(message.followUp)}</div>` : ''}
+  </div>`;
+}
+
+function chatView() {
+  const messages = draft.messages.map(chatBubble).join('');
   return `<div class="chat-heading"><div class="mini-mascot">${mascot()}<div><h2 style="margin:0;font-size:24px">Discuter avec Échanti</h2><span class="smallnote">Explorons votre idée, une piste à la fois.</span></div></div><button type="button" class="chat-review" data-step="3">Voir mon résumé</button></div><div id="messages" class="messages" aria-live="polite">${messages}</div><form id="chat-form" class="composer"><label class="sr-only" for="answer">Votre message à Échanti</label><input id="answer" aria-label="Votre message" maxlength="1500" placeholder="${esc(chatPrompt())}" data-chat-example required autocomplete="off"><button class="primary">Envoyer ↗</button></form>${inspirationMarkup()}`;
 }
 
@@ -224,7 +245,7 @@ function chatReply(text) {
   if (previous[3] !== draft.intention) draft.pendingOlfactory = null;
   const updated = [draft.product, draft.productDetail, draft.texture, draft.intention];
   const offer = updated.some((value, index) => value !== previous[index]) && offerDirections();
-  return offer || {role:'bot',text:answer};
+  return offer || (typeof answer === 'string' ? {role:'bot',text:answer} : answer);
 }
 
 function showChatReview() {

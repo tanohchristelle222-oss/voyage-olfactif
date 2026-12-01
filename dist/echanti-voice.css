@@ -25,3 +25,62 @@
 .chat-message-text {
   white-space: pre-line;
 }
+
+.bubble.bubble-proposal {
+  width: min(100%, 49rem);
+  max-width: 100%;
+  white-space: normal;
+}
+
+.proposal-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  border-radius: .65rem;
+}
+
+.bubble-proposal > .proposal-image {
+  max-width: 28rem;
+  margin-top: .75rem;
+}
+
+.proposal-note {
+  background-image: url("assets/olfactory/notes-editorial.png");
+  background-repeat: no-repeat;
+  background-size: 300% 300%;
+}
+
+.note-top-left { background-position: left top; }
+.note-top-center { background-position: center top; }
+.note-top-right { background-position: right top; }
+.note-middle-left { background-position: left center; }
+.note-middle-center { background-position: center center; }
+.note-middle-right { background-position: right center; }
+.note-bottom-left { background-position: left bottom; }
+.note-bottom-center { background-position: center bottom; }
+.note-bottom-right { background-position: right bottom; }
+
+.proposal-choices {
+  display: grid;
+  gap: .65rem;
+  list-style: none;
+  padding: 0;
+  margin: .75rem 0 0;
+}
+
+.proposal-choices-illustrated {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+
+.proposal-choices .proposal-image {
+  margin-bottom: .35rem;
+}
+
+.proposal-choices p {
+  margin: .15rem 0 0;
+}
+
+.proposal-choices + .chat-message-text {
+  margin-top: .75rem;
+}
