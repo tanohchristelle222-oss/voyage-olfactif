@@ -1,0 +1,9 @@
+[data-welcome-name].welcome-name-typing::after {
+  content: '';
+  display: inline-block;
+  width: .055em;
+  height: .75em;
+  margin-inline-start: .08em;
+  background: currentColor;
+  vertical-align: -.035em;
+}
