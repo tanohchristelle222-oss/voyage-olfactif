@@ -43,22 +43,24 @@ function animateWelcomeName() {
   const letters = Array.from(field.textContent);
   let length = 0;
   field.textContent = '';
+  field.classList.add('welcome-name-typing');
   function showNextLetter() {
     if (!field.isConnected) return;
     field.textContent += letters[length++];
-    if (length < letters.length) setTimeout(showNextLetter, 48);
+    if (length < letters.length) setTimeout(showNextLetter, 105);
+    else field.classList.remove('welcome-name-typing');
   }
 
   if (document.body?.hasAttribute('data-horizon-loading')) {
     const observer = new MutationObserver(() => {
       if (document.body.hasAttribute('data-horizon-loading')) return;
       observer.disconnect();
-      if (field.isConnected) setTimeout(showNextLetter, 110);
+      if (field.isConnected) setTimeout(showNextLetter, 240);
     });
     observer.observe(document.body, {attributes: true, attributeFilter: ['data-horizon-loading']});
     return;
   }
-  setTimeout(showNextLetter, 110);
+  setTimeout(showNextLetter, 240);
 }
 
 function chatPrompt() {
