@@ -2,6 +2,7 @@ import { openWorkspace, readAccount, saveAccount, supabase } from './supabase.js
 
 const root = document.querySelector('#horizon-entry');
 const pageScripts = JSON.parse(document.querySelector('#horizon-page-scripts').textContent);
+const usesWorkspace = pageScripts.some(source => source.split('?')[0] === 'atelier.js');
 const emailPage = new URL('index.html', location.href).href;
 let account;
 let workspace;
@@ -107,7 +108,7 @@ function showAuth() {
       <p id="horizon-auth-status" role="status" aria-live="polite"></p>
       <button class="primary" type="submit">Me connecter</button>
     </form>
-    <p class="auth-switch"><span id="horizon-auth-switch-prompt">Nouveau sur Horizon ?</span>
+    <p class="auth-switch"><span id="horizon-auth-switch-prompt">Pas encore de compte ?</span>
       <a id="horizon-auth-switch" href="#inscription">Créer un compte</a>
     </p>
     <dialog id="rgpd-notice" class="auth-privacy-notice" aria-labelledby="horizon-privacy-title">
@@ -147,6 +148,7 @@ function showAuth() {
   let submitting = false;
   function renderAuthMode() {
     signingUp = location.hash === '#inscription';
+    root.classList.toggle('auth-signup', signingUp);
     for (const section of signupSections) section.hidden = !signingUp;
     for (const field of signupFields) {
       field.disabled = !signingUp;
@@ -163,7 +165,7 @@ function showAuth() {
     intro.textContent = signingUp ? 'Créez votre compte gratuitement, en quelques secondes.' :
       'Accédez à votre profil et à vos projets Horizon.';
     submit.textContent = signingUp ? 'Créer mon compte' : 'Me connecter';
-    switchPrompt.textContent = signingUp ? 'Déjà un compte ?' : 'Nouveau sur Horizon ?';
+    switchPrompt.textContent = signingUp ? 'Déjà un compte ?' : 'Pas encore de compte ?';
     toggle.textContent = signingUp ? 'Se connecter' : 'Créer un compte';
     toggle.href = signingUp ? '#connexion' : '#inscription';
     status.textContent = '';
@@ -245,6 +247,7 @@ function showAuth() {
 }
 
 function showRecovery() {
+  root.hidden = false;
   root.querySelector('.auth-box').innerHTML = `
     <h2>Choisir un nouveau mot de passe.</h2>
     <form>
@@ -314,7 +317,10 @@ async function start() {
   }
 
   const user = session.user;
-  [account, workspace] = await Promise.all([readAccount(user), openWorkspace(user.id, showStatus)]);
+  [account, workspace] = await Promise.all([
+    readAccount(user),
+    usesWorkspace ? openWorkspace(user.id, showStatus) : null,
+  ]);
   window.HorizonAccount = {
     profile: account,
     workspace,
@@ -338,15 +344,15 @@ async function start() {
       else location.reload();
     },
   };
-  for (const source of pageScripts) {
-    await new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = source;
-      script.onload = resolve;
-      script.onerror = reject;
-      document.body.append(script);
-    });
-  }
+  await Promise.all(pageScripts.map(source => new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    // Load in parallel, but keep the execution order of dependent scripts.
+    script.async = false;
+    script.src = source;
+    script.onload = resolve;
+    script.onerror = reject;
+    document.body.append(script);
+  })));
   supabase.auth.onAuthStateChange((event, nextSession) => {
     if (event === 'SIGNED_OUT' || (event === 'SIGNED_IN' && nextSession?.user.id !== user.id)) {
       document.body.dataset.horizonLoading = '';
@@ -355,10 +361,11 @@ async function start() {
   });
   root.remove();
   delete document.body.dataset.horizonLoading;
-  importBrowserProjects(user.email);
+  if (usesWorkspace) importBrowserProjects(user.email);
 }
 
 start().catch(() => {
+  root.hidden = false;
   root.querySelector('.auth-box').innerHTML = `
     <h2>Impossible d’ouvrir votre espace.</h2>
     <p>Vérifiez votre connexion, puis réessayez.</p>
