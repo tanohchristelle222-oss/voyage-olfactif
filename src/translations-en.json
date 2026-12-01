@@ -16,7 +16,6 @@
   "Bonjour": "Hello",
   "Décrivez votre besoin. Nous vous aidons à trouver la prochaine étape.": "Describe your needs. We will help you find the next step.",
   "Votre projet fragrance": "Your fragrance project",
-  "Ex. Je cherche un parfum floral pour une nouvelle gamme de savons.": "E.g. I need a floral fragrance for a new range of soaps.",
   "Discuter avec Échanti": "Chat with Échanti",
   "Entrée pour envoyer · Vous pouvez changer de mode à tout moment.": "Press Enter to send · You can switch modes at any time.",
   "Vos mots suffisent.": "Your own words are enough.",
@@ -876,5 +875,6 @@
   "Décrivez votre question ou le problème rencontré.": "Describe your question or the issue you encountered.",
   "Demande de contact": "Contact request",
   "Aucune demande pour le moment.": "No requests yet.",
-  "Demandes enregistrées sur cet appareil.": "Requests are saved on this device."
+  "Demandes enregistrées sur cet appareil.": "Requests are saved on this device.",
+  "Ex. Je veux créer un parfum qui sent la fraise.": "E.g. I want to create a perfume that smells like strawberries."
 }
