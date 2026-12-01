@@ -10,6 +10,7 @@ const element = id => {
   return elements.get(id);
 };
 let lastSave;
+let latestSpoken;
 const context = {
   console, Blob, URL, URLSearchParams, setTimeout() {},
   location: { hash: '#projets', pathname: '/index.html' },
@@ -17,6 +18,7 @@ const context = {
   addEventListener() {},
   activeProfile: {first: 'Camille', email: 'camille@example.test'},
   launchProfile() {},
+  HorizonVoice: {speakLatest(messages) { latestSpoken = messages.at(-1)?.text; }, stop() {}},
   localStorage: {getItem: () => null},
   HorizonAccount: {workspace: {state: {draft: {}, projects: [savedProject]}, save: value => { lastSave = JSON.parse(JSON.stringify(value)); }}},
   document: {
@@ -84,6 +86,7 @@ assert.equal(run('draft.idea'), element('#answer').value);
 assert.equal(run('draft.messages[1].role'), 'user');
 assert.equal(run('draft.messages[1].text'), element('#answer').value);
 assert.match(run('draft.messages[2].text'), /fraise/);
+assert.match(latestSpoken, /fraise/);
 run('resumeChat()');
 assert.equal(run("draft.messages.filter(message => message.role === 'user' && message.text === draft.idea).length"), 1);
 
