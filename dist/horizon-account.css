@@ -83,3 +83,76 @@ body[data-horizon-loading] > :not(#horizon-entry) {
   outline: 2px solid currentColor;
   outline-offset: -2px;
 }
+
+#horizon-entry #horizon-auth-form select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.65rem;
+  padding: .55rem .65rem;
+  border: 1px solid #decad8;
+  border-radius: 8px;
+  background: white;
+  color: #441a35;
+  font: inherit;
+}
+
+#horizon-entry .auth-field-help {
+  margin: .55rem 0 0;
+  color: #68495f;
+  line-height: 1.5;
+}
+
+#horizon-entry .auth-checks {
+  display: grid;
+  gap: .75rem;
+  margin-top: 1rem;
+}
+
+#horizon-entry .auth-check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: .6rem;
+}
+
+#horizon-entry .auth-check input {
+  width: 1rem;
+  height: 1rem;
+  margin: .125rem 0 0;
+  accent-color: #851954;
+}
+
+#horizon-entry .auth-check label {
+  margin: 0;
+  font-size: .875rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+#horizon-entry .auth-check a,
+#horizon-entry .auth-switch a {
+  color: #75184e;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
+#horizon-entry .auth-privacy-notice {
+  width: min(32rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1.5rem;
+  border: 1px solid #decad8;
+  border-radius: 12px;
+  background: #fffbfd;
+  color: #37172d;
+}
+
+#horizon-entry .auth-privacy-notice p {
+  line-height: 1.55;
+}
+
+@media (max-width: 420px) {
+  #horizon-entry .auth-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}

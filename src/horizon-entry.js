@@ -6,6 +6,21 @@ const emailPage = new URL('index.html', location.href).href;
 let account;
 let workspace;
 
+const countries = [
+  'Allemagne', 'Belgique', 'Canada', 'Espagne', 'États-Unis', 'France', 'Italie',
+  'Luxembourg', 'Maroc', 'Pays-Bas', 'Portugal', 'Royaume-Uni', 'Suisse', 'Autre pays',
+];
+const passwordHelp = '8 caractères minimum, dont une majuscule (A–Z), une minuscule (a–z), un chiffre et un caractère spécial (ex. : !, ?, @).';
+const passwordSymbols = "!@#$%^&*()_+-=[]{};:|<>?,./~" + String.fromCharCode(34, 39, 92, 96);
+const privacyNoticeVersion = '2026-12-01';
+
+function validateNewPassword(input) {
+  const value = input.value;
+  const valid = value.length >= 8 && /[A-Z]/.test(value) && /[a-z]/.test(value)
+    && /[0-9]/.test(value) && Array.from(value).some(character => passwordSymbols.includes(character));
+  input.setCustomValidity(!value || valid ? '' : passwordHelp);
+}
+
 function showStatus(message, action) {
   let banner = document.querySelector('#horizon-sync');
   if (!banner) {
@@ -29,11 +44,35 @@ function showStatus(message, action) {
 function showAuth() {
   root.hidden = false;
   root.querySelector('.auth-box').innerHTML = `
-    <h2>Connexion à votre espace professionnel</h2>
-    <p class="muted">Accédez à votre profil et à vos projets Horizon.</p>
-    <form id="horizon-auth-form">
+    <p class="eyebrow" data-signup-only hidden>Nouveau compte</p>
+    <h2 id="horizon-auth-heading" tabindex="-1">Connexion à votre espace professionnel</h2>
+    <p id="horizon-auth-intro" class="muted">Accédez à votre profil et à vos projets Horizon.</p>
+    <form id="horizon-auth-form" aria-labelledby="horizon-auth-heading">
+      <div class="auth-grid" data-signup-only hidden>
+        <div>
+          <label for="profile-first">Prénom</label>
+          <input id="profile-first" name="first" autocomplete="given-name" maxlength="50" data-signup-required disabled>
+        </div>
+        <div>
+          <label for="profile-last">Nom</label>
+          <input id="profile-last" name="last" autocomplete="family-name" maxlength="50" data-signup-required disabled>
+        </div>
+      </div>
       <label for="profile-email">Adresse e-mail professionnelle</label>
       <input id="profile-email" name="email" type="email" required autocomplete="email">
+      <div class="auth-grid" data-signup-only hidden>
+        <div>
+          <label for="profile-company">Entreprise</label>
+          <input id="profile-company" name="company" autocomplete="organization" maxlength="100" data-signup-required disabled>
+        </div>
+        <div>
+          <label for="profile-country">Pays</label>
+          <select id="profile-country" name="country" autocomplete="country-name" data-signup-required disabled>
+            <option value="">Sélectionnez un pays</option>
+            ${countries.map(country => '<option>' + country + '</option>').join('')}
+          </select>
+        </div>
+      </div>
       <div class="auth-password-label">
         <label for="profile-password">Mot de passe</label>
         <button id="horizon-auth-reset" class="auth-reset" type="button">Mot de passe oublié ?</button>
@@ -50,28 +89,52 @@ function showAuth() {
           </svg>
         </button>
       </div>
-      <div id="account-details" hidden>
-        <label for="profile-first">Prénom</label>
-        <input id="profile-first" name="first" autocomplete="given-name" maxlength="50">
-        <label for="profile-last">Nom</label>
-        <input id="profile-last" name="last" autocomplete="family-name" maxlength="50">
-        <label for="profile-company">Entreprise</label>
-        <input id="profile-company" name="company" autocomplete="organization" maxlength="100">
+      <p id="horizon-password-help" class="auth-field-help" data-signup-only hidden>${passwordHelp}</p>
+      <div class="auth-checks" data-signup-only hidden>
+        <div class="auth-check">
+          <input id="profile-existing-client" name="existingClient" type="checkbox" disabled>
+          <label for="profile-existing-client">Je suis déjà client Givaudan</label>
+        </div>
+        <div class="auth-check">
+          <input id="profile-privacy" name="privacy" type="checkbox" data-signup-required disabled>
+          <div>
+            <label for="profile-privacy">J’accepte que mes données soient utilisées par l’Atelier pour gérer mon compte et mes demandes.</label>
+            <a id="horizon-privacy-link" href="#rgpd-notice">En savoir plus</a>
+          </div>
+        </div>
+        <p class="auth-field-help">L’accès à votre profil et à vos projets est protégé par votre compte.</p>
       </div>
       <p id="horizon-auth-status" role="status" aria-live="polite"></p>
       <button class="primary" type="submit">Me connecter</button>
     </form>
-    <button id="horizon-auth-switch" type="button">Créer un compte</button>`;
+    <p class="auth-switch"><span id="horizon-auth-switch-prompt">Nouveau sur Horizon ?</span>
+      <a id="horizon-auth-switch" href="#inscription">Créer un compte</a>
+    </p>
+    <dialog id="rgpd-notice" class="auth-privacy-notice" aria-labelledby="horizon-privacy-title">
+      <h3 id="horizon-privacy-title">Les données de votre compte</h3>
+      <p>Votre nom, votre adresse e-mail professionnelle, votre entreprise, votre pays et votre statut déclaré de client servent à créer votre profil Horizon et à retrouver vos projets et vos demandes.</p>
+      <p>Supabase gère la connexion et héberge votre profil et vos projets. Les règles d’accès limitent la consultation des profils et projets à leurs comptes respectifs.</p>
+      <form method="dialog"><button type="submit">Fermer</button></form>
+    </dialog>`;
 
   const form = root.querySelector('form');
   const password = form.elements.password;
-  const details = root.querySelector('#account-details');
+  const signupSections = root.querySelectorAll('[data-signup-only]');
+  const signupFields = form.querySelectorAll('[data-signup-only] input, [data-signup-only] select');
   const status = root.querySelector('#horizon-auth-status');
-  const submit = form.querySelector('button');
+  const submit = form.querySelector('button[type=submit]');
   const toggle = root.querySelector('#horizon-auth-switch');
   const reset = root.querySelector('#horizon-auth-reset');
   const visibility = root.querySelector('#horizon-auth-visibility');
   const eyeSlash = visibility.querySelector('[hidden]');
+  const heading = root.querySelector('#horizon-auth-heading');
+  const intro = root.querySelector('#horizon-auth-intro');
+  const switchPrompt = root.querySelector('#horizon-auth-switch-prompt');
+  const privacy = root.querySelector('#rgpd-notice');
+  root.querySelector('#horizon-privacy-link').onclick = event => {
+    event.preventDefault();
+    privacy.showModal();
+  };
   function setPasswordVisibility(visible) {
     password.type = visible ? 'text' : 'password';
     const label = visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe';
@@ -81,19 +144,42 @@ function showAuth() {
   }
   visibility.onclick = () => setPasswordVisibility(password.type === 'password');
   let signingUp = false;
-  toggle.onclick = () => {
-    signingUp = !signingUp;
-    details.hidden = !signingUp;
+  let submitting = false;
+  function renderAuthMode() {
+    signingUp = location.hash === '#inscription';
+    for (const section of signupSections) section.hidden = !signingUp;
+    for (const field of signupFields) {
+      field.disabled = !signingUp;
+      field.required = signingUp && field.hasAttribute('data-signup-required');
+    }
     reset.hidden = signingUp;
     setPasswordVisibility(false);
-    for (const input of details.querySelectorAll('input')) input.required = signingUp;
     password.autocomplete = signingUp ? 'new-password' : 'current-password';
     password.minLength = signingUp ? 8 : 0;
-    root.querySelector('.auth-box h2').textContent = signingUp ? 'Créer votre compte professionnel' : 'Connexion à votre espace professionnel';
+    password.setCustomValidity('');
+    if (signingUp) password.setAttribute('aria-describedby', 'horizon-password-help');
+    else password.removeAttribute('aria-describedby');
+    heading.innerHTML = signingUp ? 'Rejoignez l’<em>Atelier</em>.' : 'Connexion à votre espace professionnel';
+    intro.textContent = signingUp ? 'Créez votre compte gratuitement, en quelques secondes.' :
+      'Accédez à votre profil et à vos projets Horizon.';
     submit.textContent = signingUp ? 'Créer mon compte' : 'Me connecter';
-    toggle.textContent = signingUp ? 'J’ai déjà un compte' : 'Créer un compte';
+    switchPrompt.textContent = signingUp ? 'Déjà un compte ?' : 'Nouveau sur Horizon ?';
+    toggle.textContent = signingUp ? 'Se connecter' : 'Créer un compte';
+    toggle.href = signingUp ? '#connexion' : '#inscription';
     status.textContent = '';
+  }
+  toggle.onclick = event => {
+    if (submitting) event.preventDefault();
   };
+  window.addEventListener('hashchange', () => {
+    renderAuthMode();
+    heading.focus({ preventScroll: true });
+    root.scrollTo(0, 0);
+  });
+  password.addEventListener('input', () => {
+    if (signingUp) validateNewPassword(password);
+  });
+  renderAuthMode();
   reset.onclick = async () => {
     if (!form.elements.email.reportValidity()) return;
     reset.disabled = true;
@@ -109,20 +195,40 @@ function showAuth() {
   };
   form.onsubmit = async event => {
     event.preventDefault();
-    submit.disabled = true;
-    toggle.disabled = true;
+    if (submitting) return;
+    const creatingAccount = signingUp;
+    if (creatingAccount) {
+      validateNewPassword(password);
+      if (!form.reportValidity()) return;
+      for (const name of ['first', 'last', 'company']) {
+        const input = form.elements[name];
+        if (!input.value.trim()) {
+          input.value = '';
+          input.reportValidity();
+          return;
+        }
+      }
+    }
+    submitting = submit.disabled = true;
     status.textContent = '';
     try {
-      const { email, password, first, last, company } = Object.fromEntries(new FormData(form));
-      const credentials = { email: email.trim(), password };
-      const { data, error } = signingUp
+      const fields = new FormData(form);
+      const credentials = { email: fields.get('email').trim(), password: fields.get('password') };
+      const { data, error } = creatingAccount
         ? await supabase.auth.signUp({ ...credentials, options: {
           emailRedirectTo: emailPage,
-          data: { first: first.trim(), last: last.trim(), company: company.trim() },
+          data: {
+            first: fields.get('first').trim(),
+            last: fields.get('last').trim(),
+            company: fields.get('company').trim(),
+            country: fields.get('country'),
+            existingClient: fields.has('existingClient'),
+            privacyNoticeVersion,
+          },
         } })
         : await supabase.auth.signInWithPassword(credentials);
       if (error) {
-        status.textContent = signingUp ? 'Impossible de créer le compte. Vérifiez les informations saisies.' :
+        status.textContent = creatingAccount ? 'Impossible de créer le compte. Vérifiez les informations saisies.' :
           'Connexion impossible. Vérifiez votre adresse, votre mot de passe et la confirmation de votre e-mail.';
       } else if (data.session) {
         location.reload();
@@ -133,8 +239,7 @@ function showAuth() {
     } catch {
       status.textContent = 'Supabase est temporairement inaccessible. Réessayez.';
     } finally {
-      submit.disabled = false;
-      toggle.disabled = false;
+      submitting = submit.disabled = false;
     }
   };
 }
@@ -144,13 +249,18 @@ function showRecovery() {
     <h2>Choisir un nouveau mot de passe.</h2>
     <form>
       <label for="new-password">Nouveau mot de passe</label>
-      <input id="new-password" type="password" autocomplete="new-password" required minlength="8">
+      <input id="new-password" type="password" autocomplete="new-password" required minlength="8" aria-describedby="horizon-password-help">
+      <p id="horizon-password-help" class="auth-field-help">${passwordHelp}</p>
       <p role="status"></p>
       <button class="primary" type="submit">Enregistrer</button>
     </form>`;
   const form = root.querySelector('form');
+  const input = form.querySelector('input');
+  input.addEventListener('input', () => validateNewPassword(input));
   form.onsubmit = async event => {
     event.preventDefault();
+    validateNewPassword(input);
+    if (!form.reportValidity()) return;
     const button = form.querySelector('button');
     button.disabled = true;
     try {

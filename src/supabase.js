@@ -14,7 +14,12 @@ export async function readAccount(user) {
     first: typeof metadata.first === 'string' ? metadata.first : '',
     last: typeof metadata.last === 'string' ? metadata.last : '',
     company: typeof metadata.company === 'string' ? metadata.company : '',
-    country: '',
+    country: typeof metadata.country === 'string' ? metadata.country : '',
+    existingClient: metadata.existingClient === true,
+    ...(typeof metadata.privacyNoticeVersion === 'string' && {
+      privacyNoticeVersion: metadata.privacyNoticeVersion,
+      privacyAcceptedAt: user.created_at,
+    }),
   };
   if (!data) {
     const { error: insertError } = await supabase.from('profiles')
