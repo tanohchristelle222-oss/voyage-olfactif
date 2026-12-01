@@ -134,38 +134,43 @@ context.activeProfile.first='gloire de merveille';
 assert.match(run('welcomeGreeting()'),/aria-hidden="true">gloire de merveille\.<\/span><br>/);
 context.activeProfile.first='Camille.';
 assert.match(run('welcomeGreeting()'),/aria-hidden="true">Camille\.<\/span><br>/);
-const nameField = element('[data-welcome-name]');
+const fullName = 'gloire de merveille.';
 const classes = new Set();
-nameField.classList = {add: value => classes.add(value), remove: value => classes.delete(value)};
-nameField.textContent = 'gloire de merveille.';
-let tick = 0;
-context.performance = {now: () => tick};
-run('welcomeNamePlayed=false; animateWelcomeName()');
-assert.equal(nameField.textContent,'g');
-assert.ok(classes.has('welcome-name-typing'));
-const interim = [...timers.entries()].find(([, timer]) => timer.delay === 30);
-assert.ok(interim);
-timers.delete(interim[0]);
-tick = 300;
-interim[1].callback();
-assert.equal(nameField.textContent,'gloire');
-const deadline = [...timers.entries()].find(([, timer]) => timer.delay === 1260);
-assert.ok(deadline);
-timers.delete(deadline[0]);
-deadline[1].callback();
-assert.equal(nameField.textContent,'gloire de merveille.');
-assert.equal(classes.has('welcome-name-typing'),false);
+context.nameField = {
+  isConnected: true,
+  dataset: {welcomeName: fullName},
+  textContent: fullName,
+  classList: {add: value => classes.add(value), remove: value => classes.delete(value)},
+};
+function advance(delay) {
+  const next = [...timers.entries()].find(([, timer]) => timer.delay === delay);
+  assert.ok(next, 'Expected a timer at ' + delay + ' ms');
+  timers.delete(next[0]);
+  next[1].callback();
+}
+let paint;
+context.requestAnimationFrame = callback => { paint = callback; };
 let hydration = true;
 let whenVisible;
-nameField.textContent = 'Camille.';
 context.document.body = {hasAttribute: () => hydration};
 context.MutationObserver = class {
   constructor(callback) { whenVisible = callback; }
   observe() {}
   disconnect() {}
 };
-run('welcomeNamePlayed=false; animateWelcomeName()');
-assert.equal(nameField.textContent,'Camille.');
+run('animateWelcomeName(nameField)');
+assert.equal(context.nameField.textContent,fullName);
 hydration = false;
 whenVisible();
-assert.equal(nameField.textContent,'C');
+assert.equal(context.nameField.textContent,'');
+assert.ok(classes.has('welcome-name-typing'));
+paint();
+advance(450);
+assert.equal(context.nameField.textContent,'g');
+run('animateWelcomeName(nameField)');
+assert.equal(context.nameField.textContent,'g');
+for (let index = 1; index < fullName.length; index++) {
+  advance(115);
+  assert.equal(context.nameField.textContent,fullName.slice(0,index + 1));
+}
+assert.equal(classes.has('welcome-name-typing'),false);
