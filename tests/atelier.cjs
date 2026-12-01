@@ -169,6 +169,34 @@ const savedCount=lastSave.projects.length;
 run("screen = 'saved'; render()");
 newIdea.onclick();
 assert.equal(lastSave.projects.length,savedCount);
+run('draft = fresh(); resumeChat(); send("Bonjour")');
+assert.equal(run('shownIdea()'), '');
+run('send("Je veux créer un savon solide, avec une odeur gourmande.")');
+assert.equal(lastSave.draft.product,'Savon');
+assert.match(element('#app').innerHTML, /Pistache gourmande/);
+assert.doesNotMatch(element('#app').innerHTML, /data-answer|data-scent|data-reference|compare-scents|prepare-brief/);
+
+run('send("Je préfère le caramel.")');
+assert.equal(lastSave.draft.intention,'caramel');
+assert.match(element('#app').innerHTML, /Doux &amp; crémeux/);
+run('send("Un caramel doux et crémeux")');
+assert.match(lastSave.draft.intention,/caramel — Doux & crémeux/);
+assert.equal(lastSave.draft.character,'Doux & crémeux');
+
+run('send("Propose une référence à la fraise")');
+assert.match(lastSave.draft.messages.at(-1).text,/Fraise tendre/);
+assert.doesNotMatch(element('#app').innerHTML, /data-reference/);
+run('send("Parlons du budget")');
+assert.equal(run('asked'),'budget');
+run('send("Budget de 2000 euros")');
+assert.match(lastSave.draft.budget,/2000 euros/);
+
+run('send("Voir mon résumé")');
+assert.match(element('#app').innerHTML, /Vérifiez votre résumé/);
+assert.match(element('#app').innerHTML, /caramel/);
+run('resumeChat()');
+assert.doesNotMatch(element('#app').innerHTML, /class="summary"/);
+
 const greeting = run('welcomeGreeting()');
 assert.match(greeting,/class="sr-only" data-no-translate>Camille\.<\/span>/);
 assert.match(greeting,/aria-hidden="true">Camille\.<\/span><br>/);

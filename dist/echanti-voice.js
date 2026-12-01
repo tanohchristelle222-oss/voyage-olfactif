@@ -24,7 +24,8 @@ function stopVoice() {
 function speakReply(reply) {
   if (!canSpeak || !voiceEnabled || active || !reply?.text?.trim()) return;
   stopVoice();
-  const text = window.HorizonI18n?.translate(reply.text) || reply.text;
+  const message = typeof scentMessageText === 'function' ? scentMessageText(reply) : reply.text;
+  const text = window.HorizonI18n?.translate(message) || message;
   const utterance = new Utterance(text);
   const language = lang();
   utterance.lang = language === 'en' ? 'en-GB' : 'fr-FR';
