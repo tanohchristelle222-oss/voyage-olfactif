@@ -13,6 +13,7 @@ let lastSave;
 const context = {
   console, Blob, URL, URLSearchParams, setTimeout() {},
   location: { hash: '#projets', pathname: '/index.html' },
+  history: {replaceState(_state, _title, url) { context.location.hash = new URL(url, 'https://example.test').hash; }},
   addEventListener() {},
   activeProfile: {first: 'Camille', email: 'camille@example.test'},
   launchProfile() {},
@@ -85,3 +86,18 @@ assert.equal(run('draft.messages[1].text'), element('#answer').value);
 assert.match(run('draft.messages[2].text'), /fraise/);
 run('resumeChat()');
 assert.equal(run("draft.messages.filter(message => message.role === 'user' && message.text === draft.idea).length"), 1);
+
+const newIdea = {dataset: {action:'new'}};
+controls.set('[data-action]', [newIdea]);
+run("draft = {...fresh(), idea: 'Un parfum déjà commencé', product: 'Parfum'}; screen = 'saved'; render()");
+newIdea.onclick();
+assert.equal(context.location.hash, '#assistant');
+assert.match(element('#app').innerHTML, /id="chat-form"/);
+assert.equal(run('draft.id'), null);
+assert.equal(run('draft.messages.some(message => message.role === "user")'), false);
+assert.equal(lastSave.projects.some(project => project.idea === 'Un parfum déjà commencé'), true);
+assert.equal(lastSave.projects.some(project => project.id === savedProject.id), true);
+const savedCount=lastSave.projects.length;
+run("screen = 'saved'; render()");
+newIdea.onclick();
+assert.equal(lastSave.projects.length,savedCount);
