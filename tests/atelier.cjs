@@ -147,3 +147,18 @@ context.matchMedia = () => ({matches:true});
 run('welcomeNamePlayed=false; animateWelcomeName()');
 assert.equal(nameField.textContent,'Camille');
 delete context.matchMedia;
+let loading = true;
+let whenVisible;
+const pendingBefore = timers.size;
+nameField.textContent = 'Camille';
+context.document.body = {hasAttribute: () => loading};
+context.MutationObserver = class {
+  constructor(callback) { whenVisible = callback; }
+  observe() {}
+  disconnect() {}
+};
+run('welcomeNamePlayed=false; animateWelcomeName()');
+assert.equal(timers.size,pendingBefore);
+loading = false;
+whenVisible();
+assert.equal(timers.size,pendingBefore + 1);

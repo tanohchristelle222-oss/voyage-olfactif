@@ -48,6 +48,16 @@ function animateWelcomeName() {
     field.textContent += letters[length++];
     if (length < letters.length) setTimeout(showNextLetter, 48);
   }
+
+  if (document.body?.hasAttribute('data-horizon-loading')) {
+    const observer = new MutationObserver(() => {
+      if (document.body.hasAttribute('data-horizon-loading')) return;
+      observer.disconnect();
+      if (field.isConnected) setTimeout(showNextLetter, 110);
+    });
+    observer.observe(document.body, {attributes: true, attributeFilter: ['data-horizon-loading']});
+    return;
+  }
   setTimeout(showNextLetter, 110);
 }
 
