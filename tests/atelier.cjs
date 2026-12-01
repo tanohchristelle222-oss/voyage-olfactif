@@ -121,9 +121,21 @@ assert.equal(run('draft.messages[1].role'), 'user');
 assert.equal(run('draft.messages[1].text'), element('#answer').value);
 assert.match(run('draft.messages[2].text'), /fraise/);
 assert.match(latestSpoken, /fraise/);
+assert.doesNotMatch(element('#app').innerHTML, /class="summary"|Votre idée se précise/);
+assert.match(element('#app').innerHTML, /data-step="3">Voir mon résumé/);
+const seeSummary = {dataset: {step:'3'}};
+controls.set('[data-step]', [seeSummary]);
+run('render()');
+seeSummary.onclick();
+assert.match(element('#app').innerHTML, /class="summary"/);
+assert.match(element('#app').innerHTML, /qui sent la fraise/);
+assert.match(element('#app').innerHTML, /Vérifiez votre résumé/);
+assert.doesNotMatch(element('#app').innerHTML, /id="chat-form"/);
+
 const chatBeforeReturn = run('JSON.stringify(draft.messages)');
 run('resumeChat()');
 assert.equal(run('JSON.stringify(draft.messages)'), chatBeforeReturn);
+assert.doesNotMatch(element('#app').innerHTML, /class="summary"/);
 assert.equal(run("draft.messages.filter(message => message.role === 'user' && message.text === draft.idea).length"), 1);
 
 run("screen = 'welcome'; render()");
