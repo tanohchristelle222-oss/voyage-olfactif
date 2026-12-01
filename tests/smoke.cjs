@@ -15,8 +15,10 @@ const context = {
   document: {querySelector: element},
 };
 context.window = context;
-vm.runInNewContext(fs.readFileSync('dist/app.js','utf8'), context);
+vm.runInNewContext(fs.readFileSync('dist/support-contact.js','utf8'), context);
 element('#support-contact').onclick();
+assert.match(element('#modal').innerHTML, /Enregistrer la demande/);
+assert.doesNotMatch(element('#modal').innerHTML, /simul|démonstration/i);
 element('#reason').value = ' <Mon besoin> ';
 element('#channel').value = 'E-mail';
 element('#support-form').onsubmit({preventDefault() {}});
@@ -24,5 +26,6 @@ assert.match(element('#app').innerHTML, /&lt;Mon besoin&gt;/);
 assert.equal(JSON.parse(persisted).support[0].reason, '<Mon besoin>');
 assert.deepEqual(JSON.parse(persisted).orders, saved.orders);
 assert.deepEqual(JSON.parse(persisted).samples, saved.samples);
-assert.doesNotMatch(element('#app').innerHTML, /Mes commandes|commandes\.html/);
+assert.doesNotMatch(element('#app').innerHTML, /Mes commandes|commandes\.html|Simulation|Aucun envoi réel/);
+assert.match(element('#toasts').innerHTML, /Demande enregistrée/);
 console.log('PASS: support requests still save and preserve existing local data.');

@@ -24,32 +24,37 @@ function renderSupport() {
   window.HorizonShell?.sync();
   const requests = state.support.map(request => `
     <div class="card" style="margin-bottom:15px">
-      <span class="pill">Enregistrée · Simulation</span>
+      <span class="pill">Enregistrée</span>
       <h3 style="margin-top:15px">${escapeText(request.id)}</h3>
       <p>${escapeText(request.reason)}</p>
-      <span class="muted">Canal souhaité : ${escapeText(request.channel)} · Aucun envoi réel</span>
+      <span class="muted">Canal souhaité : ${escapeText(request.channel)}</span>
     </div>`).join('');
   $('#app').innerHTML = `
-    <div class="eyebrow">L’humain reste à vos côtés</div>
     <h1>Votre accompagnement.</h1>
-    <p class="muted">Pour un besoin spécifique ou une référence à préciser.</p>
-    <button class="primary" id="support-contact" type="button">Préparer une demande de contact ↗</button>
-    <div style="margin-top:25px">${requests || '<div class="empty">Vous n’avez pas encore de demande de contact.</div>'}</div>`;
+    <p class="muted">Pour une question sur votre projet, un besoin spécifique ou une référence à préciser.</p>
+    <button class="primary" id="support-contact" type="button">Créer une demande</button>
+    <section class="support-history" aria-labelledby="support-history-title" style="margin-top:25px">
+      <h2 id="support-history-title">Mes demandes</h2>
+      ${requests || '<div class="empty">Vous n’avez pas encore de demande d’accompagnement.</div>'}
+    </section>`;
   $('#support-contact').onclick = openSupportForm;
 }
 
 function openSupportForm() {
   const modal = $('#modal');
   modal.innerHTML = `
-    <div class="eyebrow">Un relais humain</div>
-    <h2>Préparer un contact commercial</h2>
+    <h2>Nouvelle demande d’accompagnement</h2>
     <form id="support-form">
-      <label for="reason">Votre besoin</label>
-      <input id="reason" required maxlength="500" value="Je souhaite être accompagné dans le choix d’une référence.">
-      <label for="channel">Canal préféré</label>
-      <select id="channel"><option>E-mail</option><option>Téléphone</option></select>
-      <p class="notice">Cette demande sera enregistrée dans la démonstration. Aucun message ne sera envoyé à un commercial.</p>
-      <div class="row"><button class="primary" type="submit">Confirmer la demande simulée</button>
+      <div class="field">
+        <label for="reason">Motif de la demande</label>
+        <textarea id="reason" required maxlength="500" rows="4" placeholder="Décrivez votre question ou le point sur lequel vous souhaitez être accompagné."></textarea>
+      </div>
+      <div class="field">
+        <label for="channel">Canal de contact préféré</label>
+        <select id="channel"><option>E-mail</option><option>Téléphone</option></select>
+      </div>
+      <p class="notice">Vous pourrez retrouver cette demande dans votre espace sur cet appareil.</p>
+      <div class="row"><button class="primary" type="submit">Enregistrer la demande</button>
         <button id="support-cancel" type="button">Annuler</button></div>
       <p id="support-error" role="status"></p>
     </form>`;
@@ -73,7 +78,7 @@ function openSupportForm() {
     }
     modal.close();
     renderSupport();
-    $('#toasts').innerHTML = '<div class="toast">Demande simulée enregistrée</div>';
+    $('#toasts').innerHTML = '<div class="toast">Demande enregistrée</div>';
     setTimeout(() => { $('#toasts').innerHTML = ''; }, 2500);
   };
   modal.showModal();
